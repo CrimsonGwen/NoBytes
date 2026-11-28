@@ -18,7 +18,6 @@ namespace Restaurant.Controllers
             _signInManager = signInManager;
             _context = context;
             _mapper = mapper;
-            _userManager = userManager;
         }
 
         [HttpGet]
@@ -32,6 +31,14 @@ namespace Restaurant.Controllers
         public IActionResult Login()
         {
             return View(new LogInViewModel());
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Logout()
+        {
+            await _signInManager.SignOutAsync();
+            return RedirectToAction("Index", "Home");
         }
 
         [HttpPost]
