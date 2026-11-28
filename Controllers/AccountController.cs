@@ -18,7 +18,6 @@ namespace Restaurant.Controllers
             _signInManager = signInManager;
             _context = context;
             _mapper = mapper;
-            _userManager = userManager;
         }
 
         [HttpGet]
