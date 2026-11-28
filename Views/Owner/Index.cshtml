@@ -9,6 +9,8 @@
     var datumFilter = ViewBag.DatumFilter as string ?? "";
     var statusFilter = ViewBag.StatusFilter as string ?? "";
     var reservaties = Model ?? Enumerable.Empty<Restaurant.Models.Reservatie>();
+    var dashboardUsers = ViewBag.Users as IEnumerable<Restaurant.ViewModels.OwnerUserListItemViewModel>
+                         ?? Enumerable.Empty<Restaurant.ViewModels.OwnerUserListItemViewModel>();
 }
 
 <div class="dashboard-shell">
@@ -81,7 +83,6 @@
         </aside>
 
         <div class="dashboard-content">
-            <!-- PRIMARY FOCUS: MANAGE RESERVATIONS -->
             <section id="panel-reservations" class="dash-panel is-visible">
                 <div class="panel-header">
                     <div>
@@ -114,19 +115,29 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @if (Model != null && Model.Any())
+                            @if (reservaties.Any())
                             {
-                                foreach (var item in Model)
+                                foreach (var item in reservaties)
                                 {
                                     <tr>
                                         <td>
                                             <strong>@(item.Datum?.ToString("dd-MM-yyyy") ?? "-")</strong><br />
                                             <span class="text-muted-soft">@(item.Tijdslot?.Naam ?? $"Slot #{item.TijdSlotId}")</span>
                                         </td>
+
+                                        <!-- PUT THIS BLOCK HERE (Guest column) -->
                                         <td>
-                                            <strong>@(item.CustomUser?.UserName ?? item.KlantId)</strong><br />
-                                            <span class="text-muted-soft">@(item.CustomUser?.Email ?? "")</span>
+                                            @if (item.CustomUser?.Voornaam == "<>" && item.CustomUser?.Achternaam == "<>")
+                                            {
+                                                <strong class="text-muted-soft">Verwijderde klant</strong>
+                                            }
+                                            else
+                                            {
+                                                <strong>@(item.CustomUser?.UserName ?? item.KlantId)</strong><br />
+                                                <span class="text-muted-soft">@(item.CustomUser?.Email ?? "")</span>
+                                            }
                                         </td>
+
                                         <td>@item.AantalPersonen</td>
                                         <td>
                                             @if (item.IsAanwezig)
@@ -162,15 +173,63 @@
                 </div>
             </section>
 
-            <!-- PLACEHOLDER PANELS FOR OTHER OWNER MODULES -->
             <section id="panel-users" class="dash-panel">
                 <div class="panel-header">
                     <div>
                         <h2>Manage Users</h2>
-                        <p class="panel-subtitle">Assign roles, manage staff access, and review registered accounts.</p>
+                        <p class="panel-subtitle">Review registered accounts, assigned roles, and active status.</p>
+                    </div>
+                    <div class="dashboard-actions">
+                        <a asp-action="CreateUser" class="luxury-btn luxury-btn--sm">+ Add User</a>
+                        <a asp-action="Users" class="dash-action-btn dash-action-btn--ghost">Full User View</a>
                     </div>
                 </div>
-                <p class="panel-placeholder">User management table and role assignment controls plug in here.</p>
+
+                <div class="table-responsive">
+                    <table class="dash-table">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Role(s)</th>
+                                <th>Status</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (dashboardUsers.Any())
+                            {
+                                foreach (var u in dashboardUsers)
+                                {
+                                    <tr>
+                                        <td><strong>@u.Voornaam @u.Achternaam</strong></td>
+                                        <td>@u.Email</td>
+                                        <td>@(u.Roles.Any() ? string.Join(", ", u.Roles) : "-")</td>
+                                        <td>
+                                            @if (u.Actief)
+                                            {
+                                                <span class="status-badge status-confirmed">Active</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="status-badge status-pending">Inactive</span>
+                                            }
+                                        </td>
+                                        <td class="text-end">
+                                            <a asp-action="EditUser" asp-route-id="@u.Id" class="dash-action-btn dash-action-btn--ghost">Edit</a>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="5" class="text-center panel-placeholder">No users found.</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
             </section>
 
             <section id="panel-emails" class="dash-panel">

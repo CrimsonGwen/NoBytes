@@ -8,11 +8,20 @@ namespace Restaurant.Controllers
     {
         private readonly ILogger<OwnerController> _logger;
         private readonly UserManager<CustomUser> _userManager;
+        private readonly RoleManager<IdentityRole> _roleManager;
         private readonly SignInManager<CustomUser> _signInManager;
         private readonly IUnitOfWork _context;
         private readonly IMapper _mapper;
+        private readonly ILookupNormalizer _keyNormalizer;
 
-        public OwnerController(ILogger<OwnerController> logger, UserManager<CustomUser> userManager, SignInManager<CustomUser> signInManager, IUnitOfWork context, IMapper mapper)
+
+        public OwnerController(
+            ILogger<OwnerController> logger,
+            UserManager<CustomUser> userManager,
+            SignInManager<CustomUser> signInManager,
+            IUnitOfWork context, IMapper mapper,
+            ILookupNormalizer keyNormalizer,
+            RoleManager<IdentityRole> roleManager)
         {
             _logger = logger;
             _userManager = userManager;
@@ -20,7 +29,18 @@ namespace Restaurant.Controllers
             _context = context;
             _mapper = mapper;
             _userManager = userManager;
+            _keyNormalizer = keyNormalizer;
+            _roleManager = roleManager;
         }
+
+        private static readonly List<string> BekendeRollen = new()
+        {
+            "Eigenaar",
+            "Zaalverantwoordelijke",
+            "Ober",
+            "Kok",
+            "Klant"
+        };
 
         public async Task<IActionResult> Index(DateTime? datumFilter = null, string? statusFilter = null)
         {
@@ -56,10 +76,484 @@ namespace Restaurant.Controllers
                 .ThenBy(r => r.TijdSlotId)
                 .ToList();
 
+            var allUsers = await _userManager.Users
+                .Where(u => u.Voornaam != "<>"
+                            && u.Achternaam != "<>"
+                            && (u.Email == null || !u.Email.StartsWith("deleted_")))
+                .OrderBy(u => u.Achternaam)
+                .ThenBy(u => u.Voornaam)
+                .ToListAsync();
+
+            var dashboardUsers = new List<OwnerUserListItemViewModel>();
+            foreach (var u in allUsers)
+            {
+                var roles = await _userManager.GetRolesAsync(u);
+                dashboardUsers.Add(new OwnerUserListItemViewModel
+                {
+                    Id = u.Id,
+                    Voornaam = u.Voornaam ?? string.Empty,
+                    Achternaam = u.Achternaam ?? string.Empty,
+                    Email = u.Email ?? string.Empty,
+                    UserName = u.UserName ?? string.Empty,
+                    Actief = u.Actief,
+                    Roles = roles.ToList()
+                });
+            }
+
             ViewBag.DatumFilter = datumFilter?.ToString("yyyy-MM-dd");
             ViewBag.StatusFilter = statusFilter;
+            ViewBag.Users = dashboardUsers;
 
             return View(reservaties);
+        }
+
+        private async Task<IEnumerable<SelectListItem>> GetRollenSelectListAsync(string? selectedRole = null)
+        {
+            var dbRoles = await _roleManager.Roles.Select(r => r.Name!).ToListAsync();
+            var roles = BekendeRollen.Concat(dbRoles)
+                .Where(r => !string.IsNullOrWhiteSpace(r))
+                .Distinct()
+                .OrderBy(r => r)
+                .ToList();
+
+            return roles.Select(r => new SelectListItem
+            {
+                Value = r,
+                Text = r,
+                Selected = r == selectedRole
+            });
+        }
+
+        private async Task<IEnumerable<SelectListItem>> GetLandenSelectListAsync(int? selectedLandId = null)
+        {
+            var landen = await _context.LandenRepository.GetAllAsync();
+            return landen.Select(l => new SelectListItem
+            {
+                Value = l.Id.ToString(),
+                Text = l.Naam,
+                Selected = selectedLandId.HasValue && l.Id == selectedLandId.Value
+            });
+        }
+
+        private async Task<bool> IsLaatsteEigenaarAsync(CustomUser user)
+        {
+            var isEigenaar = await _userManager.IsInRoleAsync(user, "Eigenaar");
+            if (!isEigenaar)
+                return false;
+
+            var eigenaars = await _userManager.GetUsersInRoleAsync("Eigenaar");
+            var actieveEigenaars = eigenaars.Where(u => u.Actief).ToList();
+
+            return actieveEigenaars.Count <= 1 && actieveEigenaars.Any(u => u.Id == user.Id);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> Users()
+        {
+            ViewData["ActiveSection"] = "users";
+
+            var users = await _userManager.Users
+                .Where(u => u.Voornaam != "<>"
+                            && u.Achternaam != "<>"
+                            && (u.Email == null || !u.Email.StartsWith("deleted_")))
+                .OrderBy(u => u.Achternaam)
+                .ThenBy(u => u.Voornaam)
+                .ToListAsync();
+
+            var list = new List<OwnerUserListItemViewModel>();
+            foreach (var u in users)
+            {
+                var roles = await _userManager.GetRolesAsync(u);
+                list.Add(new OwnerUserListItemViewModel
+                {
+                    Id = u.Id,
+                    Voornaam = u.Voornaam ?? string.Empty,
+                    Achternaam = u.Achternaam ?? string.Empty,
+                    Email = u.Email ?? string.Empty,
+                    UserName = u.UserName ?? string.Empty,
+                    Actief = u.Actief,
+                    Roles = roles.ToList()
+                });
+            }
+
+            return View(list);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> CreateUser()
+        {
+            ViewData["ActiveSection"] = "users";
+
+            var landen = await _context.LandenRepository.GetAllAsync();
+            var defaultLandId = landen.FirstOrDefault()?.Id ?? 0;
+
+            var vm = new OwnerUserFormViewModel
+            {
+                Actief = true,
+                LandId = defaultLandId,
+                BeschikbareRollen = await GetRollenSelectListAsync(),
+                Landen = await GetLandenSelectListAsync(defaultLandId)
+            };
+
+            return View("UserForm", vm);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CreateUser(OwnerUserFormViewModel vm)
+        {
+            ViewData["ActiveSection"] = "users";
+
+            if (string.IsNullOrWhiteSpace(vm.TijdelijkWachtwoord))
+            {
+                ModelState.AddModelError(nameof(vm.TijdelijkWachtwoord), "Tijdelijk wachtwoord is verplicht bij het aanmaken van een gebruiker.");
+            }
+
+            if (!string.IsNullOrWhiteSpace(vm.Email))
+            {
+                var existingEmail = await _userManager.FindByEmailAsync(vm.Email.Trim());
+                if (existingEmail != null)
+                {
+                    ModelState.AddModelError(nameof(vm.Email), "Dit e-mailadres is reeds in gebruik.");
+                }
+            }
+
+            var chosenUserName = string.IsNullOrWhiteSpace(vm.UserName) ? vm.Email?.Trim() : vm.UserName.Trim();
+            if (!string.IsNullOrWhiteSpace(chosenUserName))
+            {
+                var existingUsername = await _userManager.FindByNameAsync(chosenUserName);
+                if (existingUsername != null)
+                {
+                    ModelState.AddModelError(nameof(vm.UserName), "Deze gebruikersnaam is reeds in gebruik.");
+                }
+            }
+
+            var land = await _context.LandenRepository.GetByIdAsync(vm.LandId);
+            if (land == null)
+            {
+                ModelState.AddModelError(nameof(vm.LandId), "Selecteer een geldig land.");
+            }
+
+            if (!ModelState.IsValid)
+            {
+                vm.BeschikbareRollen = await GetRollenSelectListAsync(vm.Rol);
+                vm.Landen = await GetLandenSelectListAsync(vm.LandId);
+                return View("UserForm", vm);
+            }
+
+            var emailClean = vm.Email.Trim();
+            var user = new CustomUser
+            {
+                Voornaam = vm.Voornaam.Trim(),
+                Achternaam = vm.Achternaam.Trim(),
+                Email = emailClean,
+                UserName = chosenUserName,
+                EmailConfirmed = true,
+                Actief = vm.Actief,
+                Adres = vm.Adres?.Trim(),
+                Huisnummer = vm.Huisnummer?.Trim(),
+                Postcode = vm.Postcode?.Trim(),
+                Gemeente = vm.Gemeente?.Trim(),
+                LandId = vm.LandId
+            };
+
+            var createResult = await _userManager.CreateAsync(user, vm.TijdelijkWachtwoord!);
+            if (!createResult.Succeeded)
+            {
+                foreach (var error in createResult.Errors)
+                {
+                    ModelState.AddModelError(string.Empty, error.Description);
+                }
+                vm.BeschikbareRollen = await GetRollenSelectListAsync(vm.Rol);
+                vm.Landen = await GetLandenSelectListAsync(vm.LandId);
+                return View("UserForm", vm);
+            }
+
+            if (!await _roleManager.RoleExistsAsync(vm.Rol))
+            {
+                await _roleManager.CreateAsync(new IdentityRole(vm.Rol));
+            }
+
+            var roleResult = await _userManager.AddToRoleAsync(user, vm.Rol);
+            if (!roleResult.Succeeded)
+            {
+                foreach (var error in roleResult.Errors)
+                {
+                    ModelState.AddModelError(string.Empty, error.Description);
+                }
+                vm.BeschikbareRollen = await GetRollenSelectListAsync(vm.Rol);
+                vm.Landen = await GetLandenSelectListAsync(vm.LandId);
+                return View("UserForm", vm);
+            }
+
+            // Resetlink genereren en versturen (TODO voor teamgenoot met EmailSettings)
+            var resetToken = await _userManager.GeneratePasswordResetTokenAsync(user);
+            var resetLink = Url.Action(
+                action: "ResetPassword",
+                controller: "Account",
+                values: new { userId = user.Id, token = resetToken },
+                protocol: Request.Scheme);
+
+            // TODO (teamgenoot): Stuur resetLink via mailservice naar user.Email
+            // await _emailService.SendResetLinkEmailAsync(user.Email!, resetLink!);
+            _ = resetLink;
+
+            TempData["SuccessMessage"] = $"Gebruiker '{user.Email}' is aangemaakt met rol '{vm.Rol}'.";
+            return RedirectToAction(nameof(Users));
+        }
+
+        // GET: /Owner/EditUser/{id}
+        [HttpGet]
+        public async Task<IActionResult> EditUser(string id)
+        {
+            ViewData["ActiveSection"] = "users";
+
+            if (string.IsNullOrWhiteSpace(id))
+                return NotFound();
+
+            var user = await _userManager.FindByIdAsync(id);
+            if (user == null || (user.Voornaam == "<>" && user.Achternaam == "<>"))
+            {
+                return NotFound();
+            }
+
+            var roles = await _userManager.GetRolesAsync(user);
+            var currentRole = roles.FirstOrDefault() ?? "Klant";
+
+            var vm = new OwnerUserFormViewModel
+            {
+                Id = user.Id,
+                Voornaam = user.Voornaam ?? string.Empty,
+                Achternaam = user.Achternaam ?? string.Empty,
+                Email = user.Email ?? string.Empty,
+                UserName = user.UserName ?? string.Empty,
+                Rol = currentRole,
+                Actief = user.Actief,
+                Adres = user.Adres,
+                Huisnummer = user.Huisnummer,
+                Postcode = user.Postcode,
+                Gemeente = user.Gemeente,
+                LandId = user.LandId,
+                BeschikbareRollen = await GetRollenSelectListAsync(currentRole),
+                Landen = await GetLandenSelectListAsync(user.LandId)
+            };
+
+            return View("UserForm", vm);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> EditUser(string id, OwnerUserFormViewModel vm)
+        {
+            ViewData["ActiveSection"] = "users";
+            vm.Id = id;
+
+            var user = await _userManager.FindByIdAsync(id);
+            if (user == null)
+                return NotFound();
+
+            if (!string.IsNullOrWhiteSpace(vm.Email))
+            {
+                var existingEmail = await _userManager.FindByEmailAsync(vm.Email.Trim());
+                if (existingEmail != null && existingEmail.Id != user.Id)
+                {
+                    ModelState.AddModelError(nameof(vm.Email), "Dit e-mailadres is reeds in gebruik.");
+                }
+            }
+
+            var chosenUserName = string.IsNullOrWhiteSpace(vm.UserName) ? vm.Email?.Trim() : vm.UserName.Trim();
+            if (!string.IsNullOrWhiteSpace(chosenUserName))
+            {
+                var existingUsername = await _userManager.FindByNameAsync(chosenUserName);
+                if (existingUsername != null && existingUsername.Id != user.Id)
+                {
+                    ModelState.AddModelError(nameof(vm.UserName), "Deze gebruikersnaam is reeds in gebruik.");
+                }
+            }
+
+            var land = await _context.LandenRepository.GetByIdAsync(vm.LandId);
+            if (land == null)
+            {
+                ModelState.AddModelError(nameof(vm.LandId), "Selecteer een geldig land.");
+            }
+
+            // Voorkom dat de laatste eigenaar wordt gedeactiveerd of uit de rol Eigenaar wordt gehaald
+            var currentRoles = await _userManager.GetRolesAsync(user);
+            bool losesEigenaarRole = currentRoles.Contains("Eigenaar") && vm.Rol != "Eigenaar";
+            bool deactivatesEigenaar = currentRoles.Contains("Eigenaar") && !vm.Actief;
+
+            if ((losesEigenaarRole || deactivatesEigenaar) && await IsLaatsteEigenaarAsync(user))
+            {
+                ModelState.AddModelError(string.Empty,
+                    "Het laatste actieve eigenaar-account kan niet worden gedeactiveerd of van rol worden gewijzigd.");
+            }
+
+            if (!ModelState.IsValid)
+            {
+                vm.BeschikbareRollen = await GetRollenSelectListAsync(vm.Rol);
+                vm.Landen = await GetLandenSelectListAsync(vm.LandId);
+                return View("UserForm", vm);
+            }
+
+            user.Voornaam = vm.Voornaam.Trim();
+            user.Achternaam = vm.Achternaam.Trim();
+            user.Email = vm.Email.Trim();
+            user.UserName = chosenUserName;
+            user.Actief = vm.Actief;
+            user.Adres = vm.Adres?.Trim();
+            user.Huisnummer = vm.Huisnummer?.Trim();
+            user.Postcode = vm.Postcode?.Trim();
+            user.Gemeente = vm.Gemeente?.Trim();
+            user.LandId = vm.LandId;
+
+            if (!string.IsNullOrWhiteSpace(vm.TijdelijkWachtwoord))
+            {
+                var removePassResult = await _userManager.RemovePasswordAsync(user);
+                if (removePassResult.Succeeded)
+                {
+                    var addPassResult = await _userManager.AddPasswordAsync(user, vm.TijdelijkWachtwoord);
+                    if (!addPassResult.Succeeded)
+                    {
+                        foreach (var err in addPassResult.Errors)
+                            ModelState.AddModelError(string.Empty, err.Description);
+
+                        vm.BeschikbareRollen = await GetRollenSelectListAsync(vm.Rol);
+                        vm.Landen = await GetLandenSelectListAsync(vm.LandId);
+                        return View("UserForm", vm);
+                    }
+                }
+            }
+
+            var updateResult = await _userManager.UpdateAsync(user);
+            if (!updateResult.Succeeded)
+            {
+                foreach (var error in updateResult.Errors)
+                    ModelState.AddModelError(string.Empty, error.Description);
+
+                vm.BeschikbareRollen = await GetRollenSelectListAsync(vm.Rol);
+                vm.Landen = await GetLandenSelectListAsync(vm.LandId);
+                return View("UserForm", vm);
+            }
+
+            if (!currentRoles.Contains(vm.Rol))
+            {
+                if (currentRoles.Any())
+                {
+                    await _userManager.RemoveFromRolesAsync(user, currentRoles);
+                }
+
+                if (!await _roleManager.RoleExistsAsync(vm.Rol))
+                {
+                    await _roleManager.CreateAsync(new IdentityRole(vm.Rol));
+                }
+
+                await _userManager.AddToRoleAsync(user, vm.Rol);
+            }
+
+            TempData["SuccessMessage"] = $"Gebruiker '{user.Email}' is succesvol bijgewerkt.";
+            return RedirectToAction(nameof(Users));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteUser(string id)
+        {
+            if (string.IsNullOrWhiteSpace(id))
+                return NotFound();
+
+            var user = await _userManager.FindByIdAsync(id);
+            if (user == null)
+                return NotFound();
+
+            if (await IsLaatsteEigenaarAsync(user))
+            {
+                TempData["ErrorMessage"] = "Het laatste eigenaar-account kan niet worden verwijderd.";
+                return RedirectToAction(nameof(Users));
+            }
+
+            try
+            {
+                var roles = await _userManager.GetRolesAsync(user);
+                if (roles.Any())
+                {
+                    var removeRolesResult = await _userManager.RemoveFromRolesAsync(user, roles);
+                    if (!removeRolesResult.Succeeded)
+                    {
+                        TempData["ErrorMessage"] = string.Join(" | ", removeRolesResult.Errors.Select(e => e.Description));
+                        return RedirectToAction(nameof(Users));
+                    }
+                }
+
+                const string requiredPlaceholder = "<>";
+                string anonEmail = $"deleted_{user.Id}@invalid.local";
+                string anonUserName = $"deleted_{user.Id}";
+
+                user.Voornaam = requiredPlaceholder;
+                user.Achternaam = requiredPlaceholder;
+                user.UserName = anonUserName;
+                user.NormalizedUserName = _keyNormalizer.NormalizeName(anonUserName);
+                user.Email = anonEmail;
+                user.NormalizedEmail = _keyNormalizer.NormalizeEmail(anonEmail);
+
+                user.Adres = null;
+                user.Huisnummer = null;
+                user.Postcode = null;
+                user.Gemeente = null;
+                user.PhoneNumber = null;
+                user.PhoneNumberConfirmed = false;
+                user.EmailConfirmed = false;
+
+                user.Actief = false;
+                user.LockoutEnabled = true;
+                user.LockoutEnd = DateTimeOffset.MaxValue;
+                user.SecurityStamp = Guid.NewGuid().ToString();
+
+                var userReservaties = await _context.ReservatieRepository.Find(
+                        r => r.KlantId == user.Id,
+                        r => r.Tafellijsten,
+                        r => r.Bestellingen);
+
+                var openReservaties = userReservaties
+                    .Where(r => !r.IsAanwezig
+                                && r.Datum.HasValue
+                                && r.Datum.Value.Date >= DateTime.Today)
+                    .ToList();
+
+                foreach (var reservatie in openReservaties)
+                {
+                    reservatie.Tafellijsten?.Clear();
+
+                    //if (reservatie.Bestellingen != null && reservatie.Bestellingen.Any())
+                    //{
+                    //    foreach (var bestelling in reservatie.Bestellingen.ToList())
+                    //    {
+                    //        _context.ReservatieRepository.Delete(bestelling);
+                    //    }
+                    //}
+
+                    _context.ReservatieRepository.Delete(reservatie);
+                    await _context.SaveChangesAsync();
+                }
+
+
+                var updateResult = await _userManager.UpdateAsync(user);
+                if (!updateResult.Succeeded)
+                {
+                    TempData["ErrorMessage"] = string.Join(" | ", updateResult.Errors.Select(e => e.Description));
+                    return RedirectToAction(nameof(Users));
+                }
+
+                TempData["SuccessMessage"] = "Het account is gedeactiveerd, rollen zijn verwijderd en gegevens zijn bijgewerkt.";
+            }
+            catch (Exception ex)
+            {
+                var inner = ex.InnerException?.InnerException?.Message
+                            ?? ex.InnerException?.Message
+                            ?? ex.Message;
+                TempData["ErrorMessage"] = $"DeleteUser mislukt: {inner}";
+            }
+
+            return RedirectToAction(nameof(Users));
         }
 
         [HttpGet]
@@ -215,6 +709,8 @@ namespace Restaurant.Controllers
 
             return RedirectToAction(nameof(Index));
         }
+
+
     }
 }
 
