@@ -16,6 +16,10 @@ builder.Services.Configure<EmailSettings>(
 
 builder.Services.AddScoped<EmailService>();
 
+builder.Services.AddScoped<ShoppingCartService>();
+
+builder.Services.AddScoped<ProductService>();
+
 
 builder.Services.AddAutoMapper(AppDomain.CurrentDomain.GetAssemblies());
 

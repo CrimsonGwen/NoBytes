@@ -1,5 +1,6 @@
 ﻿using Restaurant.Models;
 using Restaurant.ViewModels;
+using Restaurant.Data;
 
 namespace Restaurant.Services;
 public class ProductService
@@ -10,6 +11,7 @@ public class ProductService
     public ProductService(RestaurantContext context, IMapper mapper)
     {
         _context = context;
+        _mapper = mapper;
     }
 
     public async Task<List<OrderViewModel>> GetAllProductsAsync()
@@ -30,21 +32,21 @@ public class ProductService
 
     public async Task<OrderViewModel?> GetProductByIdAsync(int id)
     {
-        var product = await _context.Producten.FindAsync(id);
-        if (product == null)
-        {
-            return null;
-        }
-        var productViewModel = new OrderViewModel
-        {
-            Id = product.Id,
-            Naam = product.Naam,
-            Beschrijving = product.Beschrijving,
-            AllergenenInfo = product.AllergenenInfo,
-            //PrijsId = product.PrijsId
-        };
-        return productViewModel;
-    }   
+        return await _context.Producten
+            .Include(p => p.PrijsProducten)
+            .Where(p => p.Id == id)
+            .Select(p => new OrderViewModel
+            {
+                Id = p.Id,
+                Naam = p.Naam,
+                Beschrijving = p.Beschrijving,
+                AllergenenInfo = p.AllergenenInfo,
+                //ProductPrijsId = p.ProductPrijsId != null ? p.ProductPrijsId.Value : 0
+            })
+            .FirstOrDefaultAsync();
+    }
+        
+     
 
     public async Task<List<ProductPrijzenViewModel>> GetPrijsByProductIdAsync()
     {

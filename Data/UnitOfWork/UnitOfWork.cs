@@ -8,7 +8,7 @@ namespace Restaurant.Data.UnitOfWork
         private IGenericRepository<Land>? landenRepository;
         private IGenericRepository<Reservatie>? reservatieRepository;
         private IGenericRepository<Tafel>? tafelRepository;
-        private IGenericRepository<Product>? productRepository;
+        //private IGenericRepository<Product>? productRepository;
 
         private ITafelRepository customTafelRepository;
 
@@ -72,15 +72,15 @@ namespace Restaurant.Data.UnitOfWork
             }
         }
 
-        public IGenericRepository<Product> ProductRepository
-        {
-            get
-            {
-                if (this.productRepository == null)
-                    this.productRepository = new GenericRepository<Product>(_context);
-                return productRepository;
-            }
-        }
+        //public IGenericRepository<Product> ProductRepository
+        //{
+        //    get
+        //    {
+        //        if (this.productRepository == null)
+        //            this.productRepository = new GenericRepository<Product>(_context);
+        //        return productRepository;
+        //    }
+        //}
 
         public async Task SaveChangesAsync()
         {

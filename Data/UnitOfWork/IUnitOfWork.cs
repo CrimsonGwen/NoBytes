@@ -9,10 +9,10 @@ namespace Restaurant.Data.UnitOfWork
         IGenericRepository<Land> LandenRepository { get; }
         IGenericRepository<Reservatie> ReservatieRepository { get; }
         IGenericRepository<Tafel> TafelRepository { get; }
-        IGenericRepository<Product> ProductRepository { get; }
+        //IGenericRepository<Product> ProductRepository { get; }
         //Custom repositories
         ITafelRepository CustomTafelRepository { get; }
-        IProductRepository CustomProductRepository { get; }
+        //IProductRepository CustomProductRepository { get; }
 
         public Task SaveChangesAsync();
     }

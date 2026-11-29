@@ -6,7 +6,7 @@ namespace Restaurant.Controllers
 
     public class OrderController : Controller
     {
-        private const string CartKey = "CART";
+        
         private readonly ILogger<OrderController> _logger;
         private readonly UserManager<CustomUser> _userManager;
         private readonly SignInManager<CustomUser> _signInManager;
@@ -27,9 +27,13 @@ namespace Restaurant.Controllers
                 return RedirectToAction("Login", "Account");
             }
 
-            var producten = await _context.CustomProductRepository.GetPrijsProductsAsync();
-            
-            return View(producten);
+            //var producten = new OrderViewModel
+            //{
+            //    Producten = await _context.ProductRepository.GetAllProductsAsync(),
+
+            //};
+
+            return View();
         }
 
     }
