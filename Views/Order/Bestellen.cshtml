@@ -24,6 +24,7 @@
                         <form asp-controller="Order"
                               asp-action="AddToCart"
                               method="post">
+                            <input type="number" id="quantity" name="quantity" min="0" max="10" step="1" value="1">
                             <input type="hidden" name="id" value="@product.Id" />
                             <button type="submit">
                                 Toevoegen aan bestelling
