@@ -1,9 +1,4 @@
-﻿@*
-    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
-*@
-@{
-    @model IEnumerable<Restaurant.Models.Product>
-}
+﻿
 <div class="container">
     <div class="row g-4">
         @foreach (var product in Model)
@@ -22,10 +17,10 @@
                             <strong>Allergenen:</strong>
                             @product.AllergenenInfo
                         </p>
-                        <p class="card-text">
+                        @* <p class="card-text">
                             <strong>Prijs:</strong>
-                            € @ViewData[$"Prijs_{product.Id}"]
-                        </p>
+                            <span>€ </span>
+                        </p> *@
                         <form asp-controller="Order"
                               asp-action="AddToCart"
                               method="post">
@@ -34,11 +29,6 @@
                                 Toevoegen aan bestelling
                             </button>
                         </form>
-                        
-
-                        @* <button type="button" class="btn btn-lg btn-danger" data-bs-toggle="popover" data-bs-title="Allergenen" data-bs-content="@product.AllergenenInfo">Allergenen</button> *@
-
-                        
                     </div>
                 </div>
             </div>

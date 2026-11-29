@@ -12,6 +12,7 @@ namespace Restaurant.Data.UnitOfWork
         IGenericRepository<Product> ProductRepository { get; }
         //Custom repositories
         ITafelRepository CustomTafelRepository { get; }
+        IProductRepository CustomProductRepository { get; }
 
         public Task SaveChangesAsync();
     }

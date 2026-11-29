@@ -3,36 +3,32 @@
     public class ProductRepository : IProductRepository
     {
         private readonly RestaurantContext _context;
-        public ProductRepository(RestaurantContext context)
+        private readonly PrijsProduct _prijsProduct;
+        public ProductRepository(RestaurantContext context, PrijsProduct prijsProduct)
         {
             _context = context;
+            _prijsProduct = prijsProduct;
         }
-        public Task AddAsync(Product product)
-        {
-            throw new NotImplementedException();
-        }   
 
-        public Task DeleteAsync(int id)
+        public void Add(Product product)
         {
-            throw new NotImplementedException();
+            _context.Producten.Add(product);
         }
+
 
         public async Task<List<Product>> GetAllAsync()
         {
             return await _context.Producten.OrderBy(p => p.Id).ToListAsync();
         }
 
-        public Task UpdateAsync(Product product)
+        public async Task<IEnumerable<PrijsProduct>> GetPrijsProductsAsync()
         {
-            throw new NotImplementedException();
+            return await _context.PrijsProducten.Select(pp => new PrijsProduct
+            {
+                Id = pp.Id,
+                Prijs = pp.Prijs
+            }).ToListAsync();
         }
 
-        //public async Task<List<Product>> GetPrijsProductsAsync()
-        //{
-        //    return await _context.Producten
-        //        .Include(p => p.PrijsProducten)
-        //        .Where(p => p.Id == pp.Id)
-        //        .ToListAsync();
-        //}
     }
 }
