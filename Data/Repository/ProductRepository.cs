@@ -26,5 +26,13 @@
         {
             throw new NotImplementedException();
         }
+
+        //public async Task<List<Product>> GetPrijsProductsAsync()
+        //{
+        //    return await _context.Producten
+        //        .Include(p => p.PrijsProducten)
+        //        .Where(p => p.Id == pp.Id)
+        //        .ToListAsync();
+        //}
     }
 }
