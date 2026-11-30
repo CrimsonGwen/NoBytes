@@ -17,31 +17,33 @@ namespace Restaurant.Services
         public List<ShoppingCart> GetCart()
         {
             var cartJson = Session.GetString(CartKey);
-            if (string.IsNullOrEmpty(cartJson))
-            {
-                return new List<ShoppingCart>();
-            }
-            return JsonSerializer.Deserialize<List<ShoppingCart>>(cartJson) ?? new List<ShoppingCart>();
+            return string.IsNullOrEmpty(cartJson)
+                ? new List<ShoppingCart>() 
+                : JsonSerializer.Deserialize<List<ShoppingCart>>(cartJson) 
+                ?? new List<ShoppingCart>();
+            
         }
 
         public void SaveCart(List<ShoppingCart> cart)
         {
-            var cartJson = JsonSerializer.Serialize(cart);
-            Session.SetString(CartKey, cartJson);
+            Session.SetString(CartKey, JsonSerializer.Serialize(cart));
         }
 
-        public void AddToCart(ShoppingCart item)
+        public void AddToCart(ShoppingCart items)
         {
             var cart = GetCart();
-            var existingItem = cart.FirstOrDefault(c => c.ProductId == item.ProductId);
-            if (existingItem != null)
-            {
-                existingItem.Quantity += item.Quantity;
-            }
-            else
-            {
-                cart.Add(item);
-            }
+
+            var existingItem = cart.FirstOrDefault(c => c.ProductId == items.ProductId);
+           
+                if (existingItem != null)
+                {
+                    existingItem.Quantity ++;
+                }
+                else
+                {
+                    cart.Add(items);
+                }
+            
             SaveCart(cart);
         }
 

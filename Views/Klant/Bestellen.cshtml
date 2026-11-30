@@ -1,0 +1,43 @@
+﻿
+@{
+    ViewData["Title"] = "Bestellen";
+}
+
+<h1>Producten</h1>
+
+@if (Model == null || Model.Count == 0)
+{
+    <p>Er zijn geen producten gevonden.</p>
+}
+else
+{
+    <div class="producten">
+        @foreach (var item in Model)
+        {
+            <div class="product">
+                <h2>@item.Naam</h2>
+
+                <p>@item.Beschrijving</p>
+
+                <p>
+                    <strong>Allergenen:</strong>
+                    @item.AllergenenInfo
+                </p>
+
+                <p>
+                    <strong>Prijs:</strong>
+                    € @item.Prijs.ToString("0.00")
+                </p>
+
+                <form asp-controller="Order"
+                      asp-action="AddToCart"
+                      method="post">
+                    <input type="hidden" name="id" value="@item.Id" />
+                    <button type="submit">
+                        Toevoegen aan bestelling
+                    </button>
+                </form>
+            </div>
+        }
+    </div>
+}

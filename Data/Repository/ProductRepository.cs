@@ -9,7 +9,7 @@
         }
         public async Task<List<Product>> GetAllProductsAsync()
         {
-            return await _context.Producten
+            return await _context.Producten.AsNoTracking().OrderBy(p => p.Naam)
                 .ToListAsync();
         }
    

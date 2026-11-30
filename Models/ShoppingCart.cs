@@ -6,10 +6,10 @@
 
         public string Naam { get; set; } = string.Empty;
 
-        //public decimal Price { get; set; }
+        public decimal Price { get; set; }
 
         public int Quantity { get; set; }
 
-        //public decimal Subtotal => Price * Quantity;
+        public decimal Subtotal => Price * Quantity;
     }
 }

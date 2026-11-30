@@ -6,17 +6,16 @@ namespace Restaurant.Services;
 public class ProductService
 {
     private readonly RestaurantContext _context;
-    private readonly IMapper _mapper;
 
-    public ProductService(RestaurantContext context, IMapper mapper)
+    public ProductService(RestaurantContext context)
     {
         _context = context;
-        _mapper = mapper;
     }
 
     public async Task<List<OrderViewModel>> GetAllProductsAsync()
     {
-        return await _context.Producten.Include(p => p.PrijsProducten)
+        return await _context.Producten
+            .Include(p => p.PrijsProducten)
             .Select(p => new OrderViewModel
             {
                 Id = p.Id,
@@ -26,8 +25,6 @@ public class ProductService
                 //ProductPrijsId = p.ProductPrijsId != null ? p.ProductPrijsId.Value : 0
             })
             .ToListAsync();
-
-
     }
 
     public async Task<OrderViewModel?> GetProductByIdAsync(int id)
