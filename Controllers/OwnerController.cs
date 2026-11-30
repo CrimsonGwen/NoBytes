@@ -523,6 +523,8 @@ namespace Restaurant.Controllers
                 {
                     reservatie.Tafellijsten?.Clear();
 
+                    //Alle bestellingen verwijderen die er zouden zijn.
+
                     //if (reservatie.Bestellingen != null && reservatie.Bestellingen.Any())
                     //{
                     //    foreach (var bestelling in reservatie.Bestellingen.ToList())
