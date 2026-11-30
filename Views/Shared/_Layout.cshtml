@@ -53,25 +53,25 @@
                             <a class="nav-link-pill" asp-controller="Owner" asp-action="Index">Dashboard</a>
                             <a class="nav-link-pill" asp-controller="Reservations" asp-action="Index">Reservations</a>
                             <a class="nav-link-pill" asp-controller="Owner" asp-action="Users">Users</a>
-                            <a class="nav-link-pill" asp-controller="Emails" asp-action="Index">Emails</a>
-                            <a class="nav-link-pill" asp-controller="Reports" asp-action="Index">Reports</a>
+                            @* <a class="nav-link-pill" asp-controller="Emails" asp-action="Index">Emails</a>
+                            <a class="nav-link-pill" asp-controller="Reports" asp-action="Index">Reports</a> *@
                         }
                         else if (isManager)
                         {
-                            <a class="nav-link-pill" asp-controller="Manager" asp-action="Dashboard">Dashboard</a>
+                            <a class="nav-link-pill" asp-controller="Manager" asp-action="Index">Dashboard</a>
                             <a class="nav-link-pill" asp-controller="Reservations" asp-action="Index">Reservations</a>
-                            <a class="nav-link-pill" asp-controller="Users" asp-action="Index">Users</a>
-                            <a class="nav-link-pill" asp-controller="Reports" asp-action="Index">Reports</a>
+                            @* <a class="nav-link-pill" asp-controller="Users" asp-action="Index">Users</a>
+                            <a class="nav-link-pill" asp-controller="Reports" asp-action="Index">Reports</a> *@
                         }
                         else if (isCook)
                         {
-                            <a class="nav-link-pill" asp-controller="Kitchen" asp-action="Orders">Kitchen</a>
-                            <a class="nav-link-pill" asp-controller="Reservations" asp-action="FloorOverview">Covers</a>
+                            <a class="nav-link-pill" asp-controller="Kok" asp-action="Index">Kitchen</a>
+                            <a class="nav-link-pill" asp-controller="Reservations" asp-action="Index">Covers</a>
                         }
                         else if (isWaiter)
                         {
                             <a class="nav-link-pill" asp-controller="Reservations" asp-action="Index">Reservations</a>
-                            <a class="nav-link-pill" asp-controller="Kitchen" asp-action="ReadyOrders">Orders</a>
+                            <a class="nav-link-pill" asp-controller="Waiter" asp-action="Index">Orders</a>
                         }
                         else if (isCustomer)
                         {
