@@ -1,7 +1,19 @@
 ﻿namespace Restaurant.Data.Repository
 {
     public interface IProductRepository
-    { 
-         public Task<List<Product>> GetAllProductsAsync();
+    {
+        Task<List<Product>> GetAllAsync();
+
+        Task<List<Product>> GetActiveAsync();
+
+        Task<Product?> GetByIdAsync(int id);
+
+        Task<decimal?> GetCurrentPriceAsync(int productId);
+
+        Task AddAsync(Product product);
+
+        Task UpdateAsync(Product product);
+
+        Task DeleteAsync(int id);
     }
 }

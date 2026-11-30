@@ -1,14 +1,24 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using System.Text.Json;
 
 namespace Restaurant.Controllers
 {
     public class KlantController : Controller
     {
-        private readonly ProductRepository _productService;
+        private const string CartSessionKey = "CART";
+        private readonly ILogger<ReservationController> _logger;
+        private readonly UserManager<CustomUser> _userManager;
+        private readonly SignInManager<CustomUser> _signInManager;
+        private readonly IUnitOfWork _context;
+        private readonly IMapper _mapper;
 
-        public KlantController(ProductRepository productService)
+        public KlantController(ILogger<ReservationController> logger, UserManager<CustomUser> userManager, SignInManager<CustomUser> signInManager, IUnitOfWork context, IMapper mapper)
         {
-            _productService = productService;
+            _logger = logger;
+            _userManager = userManager;
+            _signInManager = signInManager;
+            _context = context;
+            _mapper = mapper;
         }
         public IActionResult Index()
         {
@@ -17,13 +27,90 @@ namespace Restaurant.Controllers
         [HttpGet]
         public async Task<IActionResult> Bestelling()
         {
-            var producten = await _productService.GetAllProductsAsync();
+            var producten = await _context.ProductRepository.GetAllAsync();
             return View(producten);
         }
-        [HttpGet]
-        public IActionResult Afrekenen()
+        //[HttpPost]
+        //[ValidateAntiForgeryToken]
+        //// Winkelwagen tonen
+        //public async Task<IActionResult> Cart()
+        //{
+        //    var productIds = GetCart();
+
+        //    if (productIds.Count == 0)
+        //    {
+        //        return View(new List<Product>());
+        //    }
+
+        //    var producten = await _context.ProductRepository
+        //        .Include(product => product.PrijsProducten)
+        //        .Where(product => productIds.Contains(product.Id))
+        //        .OrderBy(product => product.Naam)
+        //        .ToListAsync();
+
+        //    return View(producten);
+        //}
+
+        // Product aan winkelwagen toevoegen
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult AddToCart(int id)
         {
-            return View();
+            var cart = GetCart();
+
+            if (!cart.Contains(id))
+            {
+                cart.Add(id);
+            }
+
+            SaveCart(cart);
+
+            return RedirectToAction(nameof(Index));
         }
+
+        // Product uit winkelwagen verwijderen
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult RemoveFromCart(int id)
+        {
+            var cart = GetCart();
+
+            cart.Remove(id);
+
+            SaveCart(cart);
+
+            return RedirectToAction(nameof(Bestelling));
+        }
+
+        // De winkelwagen uit Session lezen
+        private List<int> GetCart()
+        {
+            var cartJson = HttpContext.Session.GetString(CartSessionKey);
+
+            if (string.IsNullOrEmpty(cartJson))
+            {
+                return new List<int>();
+            }
+
+            try
+            {
+                var cart = JsonSerializer.Deserialize<List<int>>(cartJson);
+
+                return cart ?? new List<int>();
+            }
+            catch (JsonException)
+            {
+                return new List<int>();
+            }
+        }
+
+        // De winkelwagen opslaan in Session
+        private void SaveCart(List<int> cart)
+        {
+            var cartJson = JsonSerializer.Serialize(cart);
+
+            HttpContext.Session.SetString(CartSessionKey, cartJson);
+        }
+
     }
 }
