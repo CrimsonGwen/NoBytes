@@ -23,6 +23,12 @@ namespace Restaurant.Data.Repository
         {
             return await _context.Set<TEntity>().FindAsync(id);
         }
+        
+        public async Task<IEnumerable<TEntity>> GetActiveAsync()
+        {
+            // Assuming there's an 'Actief' property of type bool
+            return await _context.Set<TEntity>().Where(e => e.Equals(true)).ToListAsync();
+        }
 
         public async Task AddAsync(TEntity entity)
         {

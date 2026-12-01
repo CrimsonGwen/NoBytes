@@ -16,7 +16,6 @@ builder.Services.Configure<EmailSettings>(
 
 builder.Services.AddScoped<EmailService>();
 
-
 builder.Services.AddAutoMapper(AppDomain.CurrentDomain.GetAssemblies());
 
 //builder.Services.AddDbContext<RestaurantContext>(options => options.UseSqlServer(builder.Configuration.GetConnectionString("LocalDBConnection")));
@@ -56,19 +55,20 @@ builder.Services.AddIdentity<CustomUser, IdentityRole>(options =>
     .AddEntityFrameworkStores<RestaurantContext>()
     .AddDefaultTokenProviders();
 
-//builder.Services.AddAuthentication(options =>
-//{
-//    options.DefaultAuthenticateScheme = CookieAuthenticationDefaults.AuthenticationScheme;
-//    options.DefaultSignInScheme = CookieAuthenticationDefaults.AuthenticationScheme;
-//    options.DefaultChallengeScheme = CookieAuthenticationDefaults.AuthenticationScheme;
-//}).AddCookie();
-
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.LoginPath = "/Account/Login"; // Pad naar de inlogpagina
     options.AccessDeniedPath = "/Home/Index"; // Pad naar de homepagina
 });
 
+builder.Services.AddSession(options =>
+{
+    options.IdleTimeout = TimeSpan.FromMinutes(30); // Stel de sessietimeout in
+    options.Cookie.HttpOnly = true; // Zorg ervoor dat de cookie alleen via HTTP wordt verzonden
+    options.Cookie.IsEssential = true; // Zorg ervoor dat de cookie essentieel is voor de applicatie
+});
+
+builder.Services.AddHttpContextAccessor(); // Voeg deze regel toe om IHttpContextAccessor te registreren
 
 var app = builder.Build();
 
@@ -84,6 +84,7 @@ app.UseHttpsRedirection();
 app.UseStaticFiles();
 
 app.UseRouting();
+app.UseSession(); // Voeg deze regel toe om sessies te gebruiken
 app.UseAuthentication();
 app.UseAuthorization();
 
