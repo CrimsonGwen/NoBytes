@@ -1,8 +1,6 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using System.Text.Json;
-
-namespace Restaurant.Controllers
+﻿namespace Restaurant.Controllers
 {
+    [Authorize(Roles = "Klant")]
     public class KlantController : Controller
     {
         private const string CartSessionKey = "CART";
@@ -107,5 +105,20 @@ namespace Restaurant.Controllers
             HttpContext.Session.SetString(CartSessionKey, cartJson);
         }
 
+
+
+
+        private async Task LoadLandenAsync(
+            ManageAccountViewModel vm)
+        {
+            var landen = await _context.LandenRepository
+                .GetAllAsync();
+
+            vm.Landen = landen.Select(l => new SelectListItem
+            {
+                Value = l.Id.ToString(),
+                Text = l.Naam
+            });
+        }
     }
 }

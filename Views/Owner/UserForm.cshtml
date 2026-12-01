@@ -1,0 +1,128 @@
+﻿@*
+    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+*@
+
+@model Restaurant.ViewModels.OwnerUserFormViewModel
+@{
+    ViewData["Title"] = Model.IsEdit ? "Edit User" : "Add User";
+}
+
+<div class="dashboard-shell">
+    <div class="dashboard-topbar">
+        <div>
+            <p class="dashboard-eyebrow">Management Suite · Users</p>
+            <h1 class="dashboard-title">@(Model.IsEdit ? "Edit User" : "Add New User")</h1>
+        </div>
+        <div class="dashboard-actions">
+            <a asp-action="Users" class="luxury-btn luxury-btn--sm">Back to Users</a>
+        </div>
+    </div>
+
+    <section class="dash-panel is-visible">
+        <div class="panel-header">
+            <div>
+                <h2>@(Model.IsEdit ? $"Editing {Model.Email}" : "New User Details")</h2>
+                <p class="panel-subtitle">All user fields can be configured below.</p>
+            </div>
+        </div>
+
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div class="dash-alert dash-alert--error" role="alert">
+                <div asp-validation-summary="All"></div>
+            </div>
+        }
+
+        <form asp-action="@(Model.IsEdit ? "EditUser" : "CreateUser")" asp-route-id="@Model.Id" method="post">
+            @Html.AntiForgeryToken()
+            @if (Model.IsEdit)
+            {
+                <input type="hidden" asp-for="Id" />
+            }
+
+            <div class="form-grid">
+                <div class="form-group">
+                    <label asp-for="Voornaam" class="form-label">Voornaam</label>
+                    <input asp-for="Voornaam" class="dash-input" />
+                    <span asp-validation-for="Voornaam" class="text-danger"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Achternaam" class="form-label">Achternaam</label>
+                    <input asp-for="Achternaam" class="dash-input" />
+                    <span asp-validation-for="Achternaam" class="text-danger"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Email" class="form-label">Email</label>
+                    <input asp-for="Email" type="email" class="dash-input" />
+                    <span asp-validation-for="Email" class="text-danger"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="UserName" class="form-label">Gebruikersnaam (optioneel)</label>
+                    <input asp-for="UserName" class="dash-input" />
+                    <span asp-validation-for="UserName" class="text-danger"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="TijdelijkWachtwoord" class="form-label">
+                        @(Model.IsEdit ? "Nieuw wachtwoord (optioneel)" : "Tijdelijk wachtwoord")
+                    </label>
+                    <input asp-for="TijdelijkWachtwoord" type="password" class="dash-input" />
+                    <span asp-validation-for="TijdelijkWachtwoord" class="text-danger"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Rol" class="form-label">Rol</label>
+                    <select asp-for="Rol" asp-items="Model.BeschikbareRollen" class="dash-input">
+                        <option value="">-- Select role --</option>
+                    </select>
+                    <span asp-validation-for="Rol" class="text-danger"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Adres" class="form-label">Adres</label>
+                    <input asp-for="Adres" class="dash-input" />
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Huisnummer" class="form-label">Huisnummer</label>
+                    <input asp-for="Huisnummer" class="dash-input" />
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Postcode" class="form-label">Postcode</label>
+                    <input asp-for="Postcode" class="dash-input" />
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Gemeente" class="form-label">Gemeente</label>
+                    <input asp-for="Gemeente" class="dash-input" />
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="LandId" class="form-label">Land</label>
+                    <select asp-for="LandId" asp-items="Model.Landen" class="dash-input"></select>
+                    <span asp-validation-for="LandId" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="form-checks">
+                <label class="dash-check">
+                    <input asp-for="Actief" type="checkbox" />
+                    <span>Actief account</span>
+                </label>
+            </div>
+
+            <div class="dashboard-actions">
+                <button type="submit" class="luxury-btn">Bevestigen &amp; Opslaan</button>
+                <a asp-action="Users" class="dash-action-btn dash-action-btn--ghost">Annuleren</a>
+            </div>
+        </form>
+    </section>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

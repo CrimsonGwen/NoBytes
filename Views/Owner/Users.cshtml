@@ -1,0 +1,89 @@
+﻿@*
+    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+*@
+@{
+}
+@model IEnumerable<Restaurant.ViewModels.OwnerUserListItemViewModel>
+@{
+    ViewData["Title"] = "Manage Users";
+    var users = Model ?? Enumerable.Empty<Restaurant.ViewModels.OwnerUserListItemViewModel>();
+}
+
+<div class="dashboard-shell">
+    <div class="dashboard-topbar">
+        <div>
+            <p class="dashboard-eyebrow">Management Suite · Users</p>
+            <h1 class="dashboard-title">Manage Users</h1>
+        </div>
+        <div class="dashboard-actions">
+            <a asp-action="CreateUser" class="luxury-btn luxury-btn--sm">+ Add User</a>
+            <a asp-action="Index" class="dash-action-btn dash-action-btn--ghost">Back to Dashboard</a>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] is string successMsg)
+    {
+        <div class="dash-alert dash-alert--success" role="status">@successMsg</div>
+    }
+    @if (TempData["ErrorMessage"] is string errorMsg)
+    {
+        <div class="dash-alert dash-alert--error" role="alert">@errorMsg</div>
+    }
+
+    <section class="dash-panel is-visible">
+        <div class="panel-header">
+            <div>
+                <h2>Users &amp; Roles</h2>
+                <p class="panel-subtitle">Add accounts, edit user details and roles, or deactivate/anonymize users.</p>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="dash-table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Email / Username</th>
+                        <th>Role(s)</th>
+                        <th>Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var u in users)
+                    {
+                        <tr>
+                            <td><strong>@u.Voornaam @u.Achternaam</strong></td>
+                            <td>
+                                @u.Email<br />
+                                <span class="text-muted-soft">@u.UserName</span>
+                            </td>
+                            <td>@(u.Roles.Any() ? string.Join(", ", u.Roles) : "-")</td>
+                            <td>
+                                @if (u.Actief)
+                                {
+                                    <span class="status-badge status-confirmed">Active</span>
+                                }
+                                else
+                                {
+                                    <span class="status-badge status-pending">Inactive</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <a asp-action="EditUser" asp-route-id="@u.Id" class="dash-action-btn dash-action-btn--ghost">Edit</a>
+                                @if (u.Actief)
+                                {
+                                    <form asp-action="DeleteUser" asp-route-id="@u.Id" method="post" style="display:inline;"
+                                          onsubmit="return confirm('Weet je zeker dat je dit account wilt verwijderen/deactiveren? Verplichte velden worden <> en rollen worden verwijderd.');">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="dash-action-btn">Delete</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>

@@ -1,11 +1,9 @@
 ﻿@model Restaurant.ViewModels.LogInViewModel;
 @{
     ViewData["Title"] = "LogIn";
+    var isAuthenticated = User?.Identity?.IsAuthenticated ?? false;
 }
 
-<dialog>
-
-</dialog>
 
 <div class="text-center hero">
     <div class="text-background">
@@ -22,7 +20,7 @@
                     <p>Wil je een nieuw account aanmaken of opnieuw proberen?</p>
                     <a asp-controller="LogIn" asp-action="Login">Terug naar login</a>
                     <span>|</span>
-                    <a asp-controller="Account" asp-action="Register">Account aanmaken</a>
+                    <a asp-controller="Account" asp-action="Index">Account aanmaken</a>
                 </div>
             }
 

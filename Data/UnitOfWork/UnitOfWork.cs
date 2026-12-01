@@ -1,4 +1,6 @@
 ﻿
+using Microsoft.EntityFrameworkCore.Storage;
+
 namespace Restaurant.Data.UnitOfWork
 {
     public class UnitOfWork : IUnitOfWork
@@ -85,6 +87,11 @@ namespace Restaurant.Data.UnitOfWork
         public async Task SaveChangesAsync()
         {
             await _context.SaveChangesAsync();
+        }
+
+        public Task<IDbContextTransaction> BeginTransactionAsync()
+        {
+            return _context.Database.BeginTransactionAsync();
         }
     }
 }

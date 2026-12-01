@@ -1,4 +1,4 @@
-﻿
+﻿using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Restaurant.Data.UnitOfWork
 {
@@ -15,5 +15,6 @@ namespace Restaurant.Data.UnitOfWork
         //IProductRepository CustomProductRepository { get; }
 
         public Task SaveChangesAsync();
+        public Task<IDbContextTransaction> BeginTransactionAsync();
     }
 }
