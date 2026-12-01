@@ -27,7 +27,7 @@ namespace Restaurant.Controllers
         [HttpGet]
         public async Task<IActionResult> Bestelling()
         {
-            var producten = await _context.ProductRepository.GetActiveAsync();
+            var producten = await _context.ProductRepository.GetAllAsync();
             return View(producten);
         }
         [HttpPost]

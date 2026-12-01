@@ -8,11 +8,11 @@
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h1>Producten</h1>
 
-        <a asp-controller="Klant"
+       @*  <a asp-controller="Klant"
            asp-action="Afrekenen"
            class="btn btn-outline-primary">
             Naar winkelwagen
-        </a>
+        </a> *@
     </div>
 
     @if (Model == null || Model.Count == 0)
@@ -55,7 +55,7 @@
                                 </p>
                             }
 
-                            <div class="mt-auto">
+                           @*  <div class="mt-auto">
                                 @if (huidigePrijs != null)
                                 {
                                     <p class="fs-5 fw-bold">
@@ -90,7 +90,7 @@
                                         Niet beschikbaar
                                     </button>
                                 }
-                            </div>
+                            </div> *@
                         </div>
                     </div>
                 </div>
