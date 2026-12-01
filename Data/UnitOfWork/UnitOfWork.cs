@@ -1,16 +1,17 @@
-﻿
-using Microsoft.EntityFrameworkCore.Storage;
+﻿using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Restaurant.Data.UnitOfWork
 {
     public class UnitOfWork : IUnitOfWork
     {
         private readonly RestaurantContext _context;
+
         private IGenericRepository<CustomUser>? customUserRepository;
         private IGenericRepository<Land>? landenRepository;
         private IGenericRepository<Reservatie>? reservatieRepository;
         private IGenericRepository<Tafel>? tafelRepository;
-        private ITafelRepository customTafelRepository;
+        private IGenericRepository<Mail>? mailRepository;
+        private ITafelRepository? customTafelRepository;
 
         public UnitOfWork(RestaurantContext context)
         {
@@ -21,8 +22,9 @@ namespace Restaurant.Data.UnitOfWork
         {
             get
             {
-                if (this.customUserRepository == null)
-                    this.customUserRepository = new GenericRepository<CustomUser>(_context);
+                if (customUserRepository == null)
+                    customUserRepository =
+                        new GenericRepository<CustomUser>(_context);
 
                 return customUserRepository;
             }
@@ -32,8 +34,9 @@ namespace Restaurant.Data.UnitOfWork
         {
             get
             {
-                if (this.landenRepository == null)
-                    this.landenRepository = new GenericRepository<Land>(_context);
+                if (landenRepository == null)
+                    landenRepository =
+                        new GenericRepository<Land>(_context);
 
                 return landenRepository;
             }
@@ -43,8 +46,9 @@ namespace Restaurant.Data.UnitOfWork
         {
             get
             {
-                if (this.reservatieRepository == null)
-                    this.reservatieRepository = new GenericRepository<Reservatie>(_context);
+                if (reservatieRepository == null)
+                    reservatieRepository =
+                        new GenericRepository<Reservatie>(_context);
 
                 return reservatieRepository;
             }
@@ -54,10 +58,23 @@ namespace Restaurant.Data.UnitOfWork
         {
             get
             {
-                if (this.tafelRepository == null)
-                    this.tafelRepository = new GenericRepository<Tafel>(_context);
+                if (tafelRepository == null)
+                    tafelRepository =
+                        new GenericRepository<Tafel>(_context);
 
                 return tafelRepository;
+            }
+        }
+
+        public IGenericRepository<Mail> MailRepository
+        {
+            get
+            {
+                if (mailRepository == null)
+                    mailRepository =
+                        new GenericRepository<Mail>(_context);
+
+                return mailRepository;
             }
         }
 
@@ -65,8 +82,9 @@ namespace Restaurant.Data.UnitOfWork
         {
             get
             {
-                if (this.customTafelRepository == null)
-                    this.customTafelRepository = new TafelRepository(_context);
+                if (customTafelRepository == null)
+                    customTafelRepository =
+                        new TafelRepository(_context);
 
                 return customTafelRepository;
             }
