@@ -15,6 +15,8 @@ builder.Services.Configure<EmailSettings>(
     builder.Configuration.GetSection("EmailSettings"));
 
 builder.Services.AddScoped<EmailService>();
+builder.Services.AddScoped<ReservationEmailService>();
+builder.Services.AddHostedService<ReservationEmailBackgroundService>();
 
 builder.Services.AddAutoMapper(AppDomain.CurrentDomain.GetAssemblies());
 
