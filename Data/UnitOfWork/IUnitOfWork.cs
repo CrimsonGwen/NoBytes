@@ -4,16 +4,17 @@ namespace Restaurant.Data.UnitOfWork
 {
     public interface IUnitOfWork
     {
-        //Generic Repositories
+        // Generic Repositories
         IGenericRepository<CustomUser> CustomUserRepository { get; }
         IGenericRepository<Land> LandenRepository { get; }
         IGenericRepository<Reservatie> ReservatieRepository { get; }
         IGenericRepository<Tafel> TafelRepository { get; }
+        IGenericRepository<Mail> MailRepository { get; }
 
-        //Custom repositories
+        // Custom repositories
         ITafelRepository CustomTafelRepository { get; }
 
-        public Task SaveChangesAsync();
-        public Task<IDbContextTransaction> BeginTransactionAsync();
+        Task SaveChangesAsync();
+        Task<IDbContextTransaction> BeginTransactionAsync();
     }
 }
