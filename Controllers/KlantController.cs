@@ -27,29 +27,24 @@ namespace Restaurant.Controllers
         [HttpGet]
         public async Task<IActionResult> Bestelling()
         {
-            var producten = await _context.ProductRepository.GetAllAsync();
+            var producten = await _context.ProductRepository.GetActiveAsync();
             return View(producten);
         }
-        //[HttpPost]
-        //[ValidateAntiForgeryToken]
-        //// Winkelwagen tonen
-        //public async Task<IActionResult> Cart()
-        //{
-        //    var productIds = GetCart();
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        // Winkelwagen tonen
+        public async Task<IActionResult> Cart()
+        {
+            var productIds = GetCart();
 
-        //    if (productIds.Count == 0)
-        //    {
-        //        return View(new List<Product>());
-        //    }
+            if (productIds.Count == 0)
+            {
+                return View(new List<Product>());
+            }
 
-        //    var producten = await _context.ProductRepository
-        //        .Include(product => product.PrijsProducten)
-        //        .Where(product => productIds.Contains(product.Id))
-        //        .OrderBy(product => product.Naam)
-        //        .ToListAsync();
-
-        //    return View(producten);
-        //}
+            var producten = await _context.ProductRepository.GetActiveAsync();
+            return View(producten);
+        }
 
         // Product aan winkelwagen toevoegen
         [HttpPost]
@@ -65,7 +60,7 @@ namespace Restaurant.Controllers
 
             SaveCart(cart);
 
-            return RedirectToAction(nameof(Index));
+            return RedirectToAction(nameof(Bestelling));
         }
 
         // Product uit winkelwagen verwijderen

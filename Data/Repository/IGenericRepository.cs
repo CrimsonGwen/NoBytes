@@ -6,6 +6,7 @@ namespace Restaurant.Data.Repository
     {
         Task<IEnumerable<TEntity>> GetAllAsync();
         Task<TEntity?> GetByIdAsync<T>(T id);
+        Task<IEnumerable<TEntity>> GetActiveAsync();
 	    Task AddAsync(TEntity entity);
 	    void Update(TEntity entity);
         void Delete(TEntity entity);
