@@ -16,6 +16,10 @@
         var isHomescreen = ViewData["IsHomescreen"] as bool? ?? false;
         var isAuthenticated = User?.Identity?.IsAuthenticated ?? false;
 
+        var roleHome = isAuthenticated ? RoleNavigation.GetHomeRoute(User!) : null;
+        var homeController = roleHome?.Controller ?? "Home";
+        var homeAction = roleHome?.Action ?? "Index";
+
         var isOwner = isAuthenticated && User!.IsInRole("Eigenaar");
         var isManager = isAuthenticated && User!.IsInRole("Zaalverantwoordelijke");
         var isCook = isAuthenticated && User!.IsInRole("Kok");
@@ -26,7 +30,7 @@
 @if (isHomescreen)
     {
         <header class="home-minimal-header">
-            <a class="brand-pill brand-pill--home" asp-area="" asp-controller="Home" asp-action="Index">
+            <a class="brand-pill brand-pill--home" asp-area="" asp-controller="@homeController" asp-action="@homeAction">
                 <img src="/Pixelkok met dampende pizza.png" class="nobytes-logo" alt="NoBytes Logo" />
                 <span class="brand-pill-title">NoBytes</span>
             </a>
@@ -37,11 +41,19 @@
         <header class="app-header">
             <nav class="nav-capsule" aria-label="Primary navigation">
                 <div class="nav-group-left">
-                    <a class="nav-link-pill" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
+                    @if (!isAuthenticated)
+                    {
+                        <a class="nav-link-pill" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
+                    }
+                    else if (roleHome is not null)
+                    {
+                        <a class="nav-link-pill" asp-area="" asp-controller="@homeController" asp-action="@homeAction">Home</a>
+                    }
+
                     <a class="nav-link-pill" asp-area="" asp-controller="Account" asp-action="ManageAccount">My account</a>
                 </div>
 
-                <a class="nav-center-brand" asp-area="" asp-controller="Home" asp-action="Index" aria-label="NoBytes Home">
+                <a class="nav-center-brand" asp-area="" asp-controller="@homeController" asp-action="@homeAction" aria-label="NoBytes Home">
                     <img src="/Pixelkok met dampende pizza.png" class="nobytes-logo" alt="NoBytes Logo" />
                 </a>
 
@@ -51,7 +63,7 @@
                         @if (isOwner)
                         {
                             <a class="nav-link-pill" asp-controller="Owner" asp-action="Index">Dashboard</a>
-                            <a class="nav-link-pill" asp-controller="Reservations" asp-action="Index">Reservations</a>
+                            @* <a class="nav-link-pill" asp-controller="Reservation" asp-action="Index">Reservations</a> *@
                             <a class="nav-link-pill" asp-controller="Owner" asp-action="Users">Users</a>
                             @* <a class="nav-link-pill" asp-controller="Emails" asp-action="Index">Emails</a>
                             <a class="nav-link-pill" asp-controller="Reports" asp-action="Index">Reports</a> *@
@@ -59,24 +71,22 @@
                         else if (isManager)
                         {
                             <a class="nav-link-pill" asp-controller="Manager" asp-action="Index">Dashboard</a>
-                            <a class="nav-link-pill" asp-controller="Reservations" asp-action="Index">Reservations</a>
-                            @* <a class="nav-link-pill" asp-controller="Users" asp-action="Index">Users</a>
-                            <a class="nav-link-pill" asp-controller="Reports" asp-action="Index">Reports</a> *@
                         }
                         else if (isCook)
                         {
-                            <a class="nav-link-pill" asp-controller="Kok" asp-action="Index">Kitchen</a>
-                            <a class="nav-link-pill" asp-controller="Reservations" asp-action="Index">Covers</a>
+                            <a class="nav-link-pill" asp-controller="Kok" asp-action="Index">Dashboard</a>
+                            @* <a class="nav-link-pill" asp-controller="Reservation" asp-action="Index">Covers</a> *@
                         }
                         else if (isWaiter)
                         {
-                            <a class="nav-link-pill" asp-controller="Reservations" asp-action="Index">Reservations</a>
-                            <a class="nav-link-pill" asp-controller="Waiter" asp-action="Index">Orders</a>
+                            @* <a class="nav-link-pill" asp-controller="Reservation" asp-action="Index">Reservations</a> *@
+                            <a class="nav-link-pill" asp-controller="Waiter" asp-action="Index">Dashboard</a>
                         }
                         else if (isCustomer)
                         {
-                            <a class="nav-link-pill" asp-controller="Reservations" asp-action="MyReservations">My Reservations</a>
-                            <a class="nav-link-pill" asp-controller="Reservations" asp-action="Create">Book Table</a>
+                            @* <a class="nav-link-pill" asp-controller="Reservation" asp-action="MyReservations">My Reservations</a> *@
+                            <a class="nav-link-pill" asp-controller="Klant" asp-action="Index">My orders</a>
+                            <a class="nav-link-pill" asp-controller="Reservation" asp-action="Index">Book Table</a>
                         }
 
                         <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline m-0">

@@ -1,5 +1,6 @@
 ﻿global using Restaurant.Models;
 global using Restaurant.ViewModels;
+global using Restaurant.Services;
 global using Microsoft.EntityFrameworkCore;
 global using Microsoft.AspNetCore.Mvc;
 global using System.ComponentModel.DataAnnotations;

@@ -1,4 +1,6 @@
-﻿namespace Restaurant.Controllers
+﻿using System.Text.Json;
+
+namespace Restaurant.Controllers
 {
     [Authorize(Roles = "Klant")]
     public class KlantController : Controller
@@ -104,9 +106,6 @@
 
             HttpContext.Session.SetString(CartSessionKey, cartJson);
         }
-
-
-
 
         private async Task LoadLandenAsync(
             ManageAccountViewModel vm)

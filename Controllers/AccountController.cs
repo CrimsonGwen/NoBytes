@@ -144,7 +144,7 @@ namespace Restaurant.Controllers
             {
                 "Eigenaar" => RedirectToAction("Index", "Owner"),
                 "Zaalverantwoordelijke" => RedirectToAction("Index", "Manager"),
-                "Kok" => RedirectToAction("Index", "Cook"),
+                "Kok" => RedirectToAction("Index", "Kok"),
                 "Ober" => RedirectToAction("Index", "Waiter"),
                 "Klant" => RedirectToAction("Index", "Klant"),
                 _ => RedirectToAction(nameof(Login))
