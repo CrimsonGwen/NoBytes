@@ -100,7 +100,7 @@ namespace Restaurant.Controllers
                 _logger.LogInformation($"Reservatie succesvol opgeslagen voor gebruiker {currentUser.Email}");
 
                 // Redirect naar het klantprofiel waar de reservatie zichtbaar is (Definition of Done)
-                return RedirectToAction("ManageAccount", "Account", new { success = "reservation_created" });
+                return RedirectToAction("Index", "Home", new { success = "reservation_created" });
             }
             catch (Exception ex)
             {
