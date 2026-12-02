@@ -8,3 +8,8 @@
 <a class="luxury-btn" asp-controller="Klant" asp-action="Bestelling">
     Bestellen
 </a>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <p class="text-success">@TempData["SuccessMessage"]</p>
+}
