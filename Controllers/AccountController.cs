@@ -1,5 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Restaurant.Services;
+using System.Net;
 
 namespace Restaurant.Controllers
 {
@@ -10,14 +12,22 @@ namespace Restaurant.Controllers
         private readonly SignInManager<CustomUser> _signInManager;
         private readonly IUnitOfWork _context;
         private readonly IMapper _mapper;
+        private readonly EmailService _emailService;
 
-        public AccountController(ILogger<AccountController> logger, UserManager<CustomUser> userManager, SignInManager<CustomUser> signInManager, IUnitOfWork context, IMapper mapper)
+        public AccountController(
+            ILogger<AccountController> logger,
+            UserManager<CustomUser> userManager,
+            SignInManager<CustomUser> signInManager,
+            IUnitOfWork context,
+            IMapper mapper,
+            EmailService emailService)
         {
             _logger = logger;
             _userManager = userManager;
             _signInManager = signInManager;
             _context = context;
             _mapper = mapper;
+            _emailService = emailService;
         }
 
         [HttpGet]
@@ -43,7 +53,8 @@ namespace Restaurant.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> CreateAccount(CreateAccountViewModel vm)
+        public async Task<IActionResult> CreateAccount(
+            CreateAccountViewModel vm)
         {
             var landen = await _context.LandenRepository.GetAllAsync();
 
@@ -60,23 +71,33 @@ namespace Restaurant.Controllers
 
             var user = _mapper.Map<CustomUser>(vm);
 
-            user.Land = await _context.LandenRepository.GetByIdAsync(vm.LandId);
+            user.Land = await _context.LandenRepository
+                .GetByIdAsync(vm.LandId);
+
             user.Actief = true;
             user.UserName = vm.Gebruikersnaam;
 
-            var result = await _userManager.CreateAsync(user, vm.Wachtwoord);
+            var result = await _userManager.CreateAsync(
+                user, vm.Wachtwoord);
 
             if (result.Succeeded)
             {
                 await _userManager.AddToRoleAsync(user, "Klant");
-                await _signInManager.SignInAsync(user, isPersistent: false);
+
+                await _signInManager.SignInAsync(
+                    user, isPersistent: false);
+
+                // Welkomstmail versturen na registratie.
+                await VerstuurRegistratieWelkomstmailAsync(user);
+
                 return RedirectToAction("Index", "Reservation");
             }
             else
             {
                 foreach (var error in result.Errors)
                 {
-                    ModelState.AddModelError(string.Empty, error.Description);
+                    ModelState.AddModelError(
+                        string.Empty, error.Description);
                 }
 
                 vm.Landen = landen.Select(l => new SelectListItem
@@ -87,7 +108,124 @@ namespace Restaurant.Controllers
 
                 return View("Index", vm);
             }
+        }
 
+        // Welkomstmail na het aanmaken van een account.
+        private async Task VerstuurRegistratieWelkomstmailAsync(
+            CustomUser user)
+        {
+            try
+            {
+                if (!_emailService.IsEmailGeldig(user.Email))
+                {
+                    _logger.LogWarning(
+                        "Welkomstmail niet verstuurd voor gebruiker {UserId}: ongeldig e-mailadres.",
+                        user.Id);
+
+                    return;
+                }
+
+                string voornaam = WebUtility.HtmlEncode(
+                    user.Voornaam ?? "");
+
+                string achternaam = WebUtility.HtmlEncode(
+                    user.Achternaam ?? "");
+
+                string? link = Url.Action(
+                    "Index",
+                    "Reservation",
+                    null,
+                    Request.Scheme);
+
+                string reservatieLink =
+                    WebUtility.HtmlEncode(link ?? "");
+
+                string reservatieKnop = string.IsNullOrWhiteSpace(link)
+                    ? ""
+                    : $@"
+                        <div style='text-align: center; margin: 30px 0;'>
+                            <a href='{reservatieLink}'
+                               style='background-color: #8b4513;
+                                      color: #ffffff;
+                                      padding: 14px 25px;
+                                      text-decoration: none;
+                                      border-radius: 8px;
+                                      font-weight: bold;
+                                      display: inline-block;'>
+                                Reserveer een tafel
+                            </a>
+                        </div>";
+
+                string onderwerp = "Welkom bij NoBytes Restaurant!";
+
+                string bericht = $@"
+                    <div style='font-family: Arial, sans-serif;
+                                max-width: 600px;
+                                margin: auto;
+                                padding: 30px;
+                                background-color: #f9f5ef;
+                                border-radius: 12px;'>
+
+                        <h1 style='color: #8b4513;
+                                   text-align: center;'>
+                            Welkom bij NoBytes Restaurant!
+                        </h1>
+
+                        <p>
+                            Beste {voornaam} {achternaam},
+                        </p>
+
+                        <p>
+                            Bedankt voor het aanmaken van jouw account.
+                            We zijn blij je te mogen verwelkomen
+                            bij NoBytes Restaurant!
+                        </p>
+
+                        <p>
+                            Jouw account is succesvol aangemaakt
+                            en klaar voor gebruik.
+                        </p>
+
+                        {reservatieKnop}
+
+                        <p>
+                            Wij hopen je binnenkort
+                            te mogen verwelkomen!
+                        </p>
+
+                        <hr style='border: 0;
+                                   border-top: 1px solid #d6c6b5;'>
+
+                        <p>
+                            Met vriendelijke groeten,<br>
+                            <strong>
+                                Het NoBytes Restaurant team
+                            </strong>
+                        </p>
+
+                        <p style='font-size: 12px; color: #777;'>
+                            Dit is een automatisch verzonden e-mail.
+                        </p>
+
+                    </div>";
+
+                await _emailService.VerstuurEmailAsync(
+                    user.Email!,
+                    onderwerp,
+                    bericht);
+
+                _logger.LogInformation(
+                    "Registratie-welkomstmail succesvol verstuurd voor gebruiker {UserId}.",
+                    user.Id);
+            }
+            catch (Exception ex)
+            {
+                // Een mailfout mag de registratie niet blokkeren.
+                _logger.LogError(
+                    ex,
+                    "Registratie-welkomstmail kon niet worden verstuurd voor gebruiker {UserId}.",
+                    user.Id);
+            }
         }
 
         private async Task<CreateAccountViewModel> GetDataAsync()
@@ -113,29 +251,40 @@ namespace Restaurant.Controllers
                 return View(model);
             }
 
-            var user = await _userManager.FindByEmailAsync(model.Email.Trim());
+            var user = await _userManager.FindByEmailAsync(
+                model.Email.Trim());
 
             if (user is null)
             {
-                ModelState.AddModelError(string.Empty, "Account niet gevonden");
+                ModelState.AddModelError(
+                    string.Empty, "Account niet gevonden");
+
                 ViewBag.ShowRegisterOption = true;
+
                 return View(model);
             }
 
             if (!user.Actief)
             {
-                ModelState.AddModelError(string.Empty, "Dit account is gedeactiveerd.");
+                ModelState.AddModelError(
+                    string.Empty, "Dit account is gedeactiveerd.");
+
                 return View(model);
             }
 
-            var passwordValid = await _userManager.CheckPasswordAsync(user, model.Password);
+            var passwordValid = await _userManager.CheckPasswordAsync(
+                user, model.Password);
+
             if (!passwordValid)
             {
-                ModelState.AddModelError(string.Empty, "Onjuist wachtwoord");
+                ModelState.AddModelError(
+                    string.Empty, "Onjuist wachtwoord");
+
                 return View(model);
             }
 
-            await _signInManager.SignInAsync(user, isPersistent: false);
+            await _signInManager.SignInAsync(
+                user, isPersistent: false);
 
             var roles = await _userManager.GetRolesAsync(user);
             var role = roles.FirstOrDefault();
@@ -159,6 +308,7 @@ namespace Restaurant.Controllers
             if (user == null || !user.Actief)
             {
                 await _signInManager.SignOutAsync();
+
                 return RedirectToAction("Login", "Account");
             }
 
@@ -182,13 +332,15 @@ namespace Restaurant.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> ManageAccount(ManageAccountViewModel vm)
+        public async Task<IActionResult> ManageAccount(
+            ManageAccountViewModel vm)
         {
             var user = await _userManager.GetUserAsync(User);
 
             if (user == null || !user.Actief)
             {
                 await _signInManager.SignOutAsync();
+
                 return RedirectToAction("Login", "Account");
             }
 
@@ -214,7 +366,8 @@ namespace Restaurant.Controllers
             var existingEmail = await _userManager
                 .FindByEmailAsync(vm.Email.Trim());
 
-            if (existingEmail != null && existingEmail.Id != user.Id)
+            if (existingEmail != null &&
+                existingEmail.Id != user.Id)
             {
                 ModelState.AddModelError(
                     nameof(vm.Email),
@@ -262,8 +415,7 @@ namespace Restaurant.Controllers
                 foreach (var error in result.Errors)
                 {
                     ModelState.AddModelError(
-                        string.Empty,
-                        error.Description);
+                        string.Empty, error.Description);
                 }
 
                 return View(vm);
@@ -286,6 +438,7 @@ namespace Restaurant.Controllers
             if (user == null || !user.Actief)
             {
                 await _signInManager.SignOutAsync();
+
                 return RedirectToAction("Login", "Account");
             }
 
@@ -299,7 +452,8 @@ namespace Restaurant.Controllers
 
                 foreach (var role in rolelist)
                 {
-                    await _userManager.RemoveFromRoleAsync(user, role);
+                    await _userManager.RemoveFromRoleAsync(
+                        user, role);
                 }
 
                 var result = await _userManager.DeleteAsync(user);
