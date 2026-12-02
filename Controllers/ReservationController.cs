@@ -179,7 +179,6 @@ namespace Restaurant.Controllers
                     "Je reservatie is opgeslagen. De welkomstmail kon nog niet worden verstuurd.";
             }
 
-            TempData["SuccessMessage"] = "Je reservatie is opgeslagen.";
             // Redirect naar het accountprofiel.
             return RedirectToAction("Index","Home");
         }
