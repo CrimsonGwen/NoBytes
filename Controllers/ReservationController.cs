@@ -30,6 +30,7 @@ namespace Restaurant.Controllers
         [HttpGet]
         public async Task<IActionResult> Index()
         {
+            // Uitzondering: Niet ingelogd -> Start UseCase Inloggen
             if (!_signInManager.IsSignedIn(User))
             {
                 return RedirectToAction("Login", "Account");
@@ -37,153 +38,78 @@ namespace Restaurant.Controllers
 
             var model = new ReservationViewModel
             {
-                BeschikbareTijdSloten = await _context
-                    .CustomTafelRepository
-                    .GetTijdSlotSelectListAsync()
+                // Haal de tijdsloten op uit de database voor de dropdown
+                BeschikbareTijdSloten = await _context.CustomTafelRepository.GetTijdSlotSelectListAsync()
             };
 
             return View(model);
         }
 
+        // POST: /Reservation/Index (Verwerkt het formulier)
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Index(
-            ReservationViewModel model)
+        public async Task<IActionResult> Index(ReservationViewModel model)
         {
-            // Controleren of de gebruiker ingelogd is.
+            // 1. Check of gebruiker nog ingelogd is
             if (!_signInManager.IsSignedIn(User))
             {
                 return RedirectToAction("Login", "Account");
             }
 
-            model.BeschikbareTijdSloten = await _context
-                .CustomTafelRepository
-                .GetTijdSlotSelectListAsync();
+            // Zorg dat de dropdown opnieuw wordt geladen als we straks de view terugsturen bij een fout
+            model.BeschikbareTijdSloten = await _context.CustomTafelRepository.GetTijdSlotSelectListAsync();
 
-            // Formuliervalidatie.
-            if (!ModelState.IsValid)
-            {
-                return View(model);
-            }
-
-            // Controleren of de datum geldig is.
+            // 2. Uitzondering: Datum in het verleden
             if (model.Date.Date < DateTime.Today)
             {
-                ModelState.AddModelError(
-                    "Date",
-                    "De gekozen datum kan niet in het verleden liggen.");
-
+                ModelState.AddModelError("Date", "De gekozen datum kan niet in het verleden liggen.");
                 return View(model);
             }
 
-            // Beschikbaarheid controleren via de repository.
-            bool isAvailable = await _context
-                .CustomTafelRepository
-                .CheckAvailabilityAsync(
-                    model.Date,
-                    model.TijdSlotId,
-                    model.Persons);
+            // 3. Controleer of er een tafel beschikbaar is via de TafelRepository
+            bool isAvailable = await _context.CustomTafelRepository.CheckAvailabilityAsync(model.Date, model.TijdSlotId, model.Persons);
 
             if (!isAvailable)
             {
-                ModelState.AddModelError(
-                    string.Empty,
-                    "Geen tafels beschikbaar voor dit tijdslot op deze datum.");
-
-                model.AlternativeSlots = await _context
-                    .CustomTafelRepository
-                    .GetAlternativeSlotsAsync(
-                        model.Date,
-                        model.Persons);
-
+                // Uitzondering: Geen beschikbare tafels -> Toon alternatieve tijdstippen
+                ModelState.AddModelError(string.Empty, "Geen tafels beschikbaar voor dit tijdslot op deze datum.");
+                model.AlternativeSlots = await _context.CustomTafelRepository.GetAlternativeSlotsAsync(model.Date, model.Persons);
                 return View(model);
             }
 
-            Reservatie reservatie;
-
             try
             {
-                var currentUser =
-                    await _userManager.GetUserAsync(User);
+                var currentUser = await _userManager.GetUserAsync(User);
 
-                if (currentUser == null || !currentUser.Actief)
-                {
-                    return RedirectToAction("Login", "Account");
-                }
+                // Gebruik AutoMapper om het ViewModel te mappen naar jouw Reservatie model
+                var reservatie = _mapper.Map<Reservatie>(model);
 
-                // AutoMapper gebruiken.
-                reservatie = _mapper.Map<Reservatie>(model);
-
+                // Velden instellen die niet via het formulier komen
                 reservatie.KlantId = currentUser.Id;
                 reservatie.Betaald = false;
                 reservatie.IsAanwezig = false;
-                reservatie.WelkomstmailVerstuurdOp = null;
 
-                // Reservatie opslaan via UnitOfWork.
-                await _context.ReservatieRepository
-                    .AddAsync(reservatie);
-
+                // 4. Opslaan in de database via UnitOfWork
+                await _context.ReservatieRepository.AddAsync(reservatie);
                 await _context.SaveChangesAsync();
 
-                _logger.LogInformation(
-                    "Reservatie {ReservatieId} succesvol opgeslagen.",
-                    reservatie.Id);
+                // 5. Verstuur bevestigingsmail (Definition of Done)
+                // Hier kun je jouw IEmailSender service aanroepen als je die hebt geconfigureerd:
+                // await _emailSender.SendEmailAsync(currentUser.Email, "Bevestiging Reservatie", "Uw reservatie is succesvol opgeslagen.");
+
+                _logger.LogInformation($"Reservatie succesvol opgeslagen voor gebruiker {currentUser.Email}");
+
+                // Redirect naar het klantprofiel waar de reservatie zichtbaar is (Definition of Done)
+                return RedirectToAction("ManageAccount", "Account", new { success = "reservation_created" });
             }
             catch (Exception ex)
             {
-                _logger.LogError(
-                    ex,
-                    "Systeemfout bij het opslaan van een reservatie.");
-
-                ModelState.AddModelError(
-                    string.Empty,
-                    "Er is een systeemfout opgetreden bij het opslaan. Probeer het opnieuw.");
-
+                // Uitzondering: Systeemfout bij opslaan -> Toon foutmelding en behoud ingevoerde data
+                _logger.LogError(ex, "Systeemfout bij het opslaan van een reservatie.");
+                ModelState.AddModelError(string.Empty, "Er is een systeemfout opgetreden bij het opslaan. Probeer het opnieuw.");
                 return View(model);
             }
-
-            // Welkomstmail versturen nadat de reservatie is opgeslagen.
-            // Een mailfout mag de reservatie niet blokkeren.
-            try
-            {
-                bool mailVerstuurd = await _reservationEmailService
-                    .VerstuurWelkomstmailAsync(reservatie.Id);
-
-                if (mailVerstuurd)
-                {
-                    _logger.LogInformation(
-                        "Welkomstmail voor reservatie {ReservatieId} verzonden.",
-                        reservatie.Id);
-
-                    TempData["EmailMelding"] =
-                        "Je reservatie is opgeslagen en de welkomstmail is verstuurd.";
-                }
-                else
-                {
-                    _logger.LogWarning(
-                        "Welkomstmail voor reservatie {ReservatieId} niet verzonden.",
-                        reservatie.Id);
-
-                    TempData["EmailMelding"] =
-                        "Je reservatie is opgeslagen. De welkomstmail kon nog niet worden verstuurd.";
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(
-                    ex,
-                    "Fout bij het versturen van de welkomstmail voor reservatie {ReservatieId}.",
-                    reservatie.Id);
-
-                TempData["EmailMelding"] =
-                    "Je reservatie is opgeslagen. De welkomstmail kon nog niet worden verstuurd.";
-            }
-
-            // Redirect naar het accountprofiel.
-            return RedirectToAction(
-                "Profile",
-                "Account",
-                new { success = "reservation_created" });
         }
+
     }
 }
