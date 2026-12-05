@@ -19,6 +19,8 @@ appsettings.Local.json
 **.userosscache
 **.sln.docstates
 **.env
+[Bb]in/
+[Oo]bj/
 
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs
