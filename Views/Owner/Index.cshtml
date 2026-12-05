@@ -125,7 +125,6 @@
                                             <span class="text-muted-soft">@(item.Tijdslot?.Naam ?? $"Slot #{item.TijdSlotId}")</span>
                                         </td>
 
-                                        <!-- PUT THIS BLOCK HERE (Guest column) -->
                                         <td>
                                             @if (item.CustomUser?.Voornaam == "<>" && item.CustomUser?.Achternaam == "<>")
                                             {
@@ -274,5 +273,5 @@
 </div>
 
 @section Scripts {
-    <script src="~/js/dashboard.js" asp-append-version="true"/>
+    <script src="~/js/dashboard.js" asp-append-version="true"></script>
 }

@@ -1,4 +1,6 @@
-﻿namespace Restaurant.ViewModels
+﻿using RangeAttribute = System.ComponentModel.DataAnnotations.RangeAttribute;
+
+namespace Restaurant.ViewModels
 {
     public class EditReservationViewModel
     {
