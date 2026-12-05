@@ -712,6 +712,30 @@ namespace Restaurant.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        [HttpPost, ActionName("DeleteReservation")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteReservationConfirmed(int id)
+        {
+            var reservaties = await _context.ReservatieRepository.Find(
+                voorwaarden: r => r.Id == id,
+                r => r.Tafellijsten
+            );
+
+            var reservatie = reservaties.FirstOrDefault();
+            if (reservatie == null)
+                return NotFound();
+
+            if (reservatie.Tafellijsten.Any())
+            {
+                reservatie.Tafellijsten.Clear();
+            }
+
+            _context.ReservatieRepository.Delete(reservatie);
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = $"Reservatie #{reservatie.Id} is verwijderd.";
+            return RedirectToAction(nameof(Index));
+        }
 
     }
 }

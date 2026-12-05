@@ -11,7 +11,11 @@
         </div>
         <div class="dashboard-actions">
             <a asp-action="Index" class="luxury-btn luxury-btn--sm">Back to Overview</a>
-            <a asp-action="Index" class="luxury-btn luxury-btn--sm">Delete Reservation</a>
+            <button type="button"
+                    class="luxury-btn luxury-btn--sm"
+                    onclick="document.getElementById('deleteReservationModal').showModal()">
+                Delete Reservation
+            </button>
         </div>
     </div>
 
@@ -116,6 +120,26 @@
         </form>
     </section>
 </div>
+
+<dialog id="deleteReservationModal">
+        <h3>Delete Reservation #@Model.Id</h3>
+        <p>
+            Are you sure you want to delete the reservation for <strong>@Model.KlantNaam</strong>?
+            This action cannot be undone.
+        </p>
+
+        <form asp-action="DeleteReservation" asp-route-id="@Model.Id" method="post">
+            @Html.AntiForgeryToken()
+            <div class="dashboard-actions">
+                <button type="submit" class="luxury-btn luxury-btn--sm">Yes, Delete</button>
+                <button type="button"
+                        class="dash-action-btn dash-action-btn--ghost"
+                        onclick="document.getElementById('deleteReservationModal').close()">
+                    Cancel
+                </button>
+            </div>
+        </form>
+    </dialog>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
