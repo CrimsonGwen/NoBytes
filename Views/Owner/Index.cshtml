@@ -125,7 +125,6 @@
                                             <span class="text-muted-soft">@(item.Tijdslot?.Naam ?? $"Slot #{item.TijdSlotId}")</span>
                                         </td>
 
-                                        <!-- PUT THIS BLOCK HERE (Guest column) -->
                                         <td>
                                             @if (item.CustomUser?.Voornaam == "<>" && item.CustomUser?.Achternaam == "<>")
                                             {
@@ -274,19 +273,5 @@
 </div>
 
 @section Scripts {
-    <script>
-        document.querySelectorAll('.dash-nav-item').forEach(btn => {
-            btn.addEventListener('click', () => {
-                document.querySelectorAll('.dash-nav-item').forEach(b => b.classList.remove('is-active'));
-                document.querySelectorAll('.dash-panel').forEach(p => p.classList.remove('is-visible'));
-
-                btn.classList.add('is-active');
-                const targetId = btn.getAttribute('data-target');
-                const targetPanel = document.getElementById(targetId);
-                if (targetPanel) {
-                    targetPanel.classList.add('is-visible');
-                }
-            });
-        });
-    </script>
+    <script src="~/js/dashboard.js" asp-append-version="true"></script>
 }
