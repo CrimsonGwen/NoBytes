@@ -3,7 +3,9 @@
     public class ProductPrijzenViewModel
     {
         public int Id { get; set; }
-        public DateTime datumVanaf { get; set; }
-        public double prijs { get; set; }
+        public string Naam { get; set; } = string.Empty;
+        public string? Beschrijving { get; set; }
+        public string? AllergenenInfo { get; set; }
+        public decimal? HuidigePrijs { get; set; }
     }
 }

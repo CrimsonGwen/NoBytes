@@ -18,9 +18,7 @@ namespace Restaurant.Controllers
             _context = context;
             _mapper = mapper;
         }
-        public IActionResult Index()
-        {
-            return View();
-        }
+
+
     }
 }
