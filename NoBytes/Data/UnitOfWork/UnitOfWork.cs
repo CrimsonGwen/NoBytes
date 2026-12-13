@@ -10,10 +10,10 @@ namespace Restaurant.Data.UnitOfWork
         private IGenericRepository<Land>? landenRepository;
         private IGenericRepository<Reservatie>? reservatieRepository;
         private IGenericRepository<Tafel>? tafelRepository;
-        private IGenericRepository<Product>? productRepository;
         private IGenericRepository<Mail>? mailRepository;
         
         private ITafelRepository? customTafelRepository;
+        private IProductRepository? productRepository;
 
         public UnitOfWork(RestaurantContext context)
         {
@@ -92,12 +92,13 @@ namespace Restaurant.Data.UnitOfWork
             }
         }
 
-        public IGenericRepository<Product> ProductRepository
+        public IProductRepository ProductRepository
         {
             get
             {
-                if (this.productRepository == null)
-                    this.productRepository = new GenericRepository<Product>(_context);
+                if (productRepository == null)
+                    productRepository = new ProductRepository(_context);
+
                 return productRepository;
             }
         }

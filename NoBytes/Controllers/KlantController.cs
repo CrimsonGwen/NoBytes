@@ -28,7 +28,23 @@ namespace Restaurant.Controllers
         public async Task<IActionResult> Bestelling()
         {
             var producten = await _context.ProductRepository.GetAllAsync();
-            return View(producten);
+            var model = new List<ProductPrijzenViewModel>();
+
+            foreach (var product in producten)
+            {
+                var huidigePrijs = await _context.ProductRepository.GetCurrentPriceAsync(product.Id);
+
+                model.Add(new ProductPrijzenViewModel
+                {
+                    Id = product.Id,
+                    Naam = product.Naam,
+                    Beschrijving = product.Beschrijving,
+                    AllergenenInfo = product.AllergenenInfo,
+                    HuidigePrijs = huidigePrijs
+                });
+            }
+
+            return View(model);
         }
         [HttpPost]
         [ValidateAntiForgeryToken]

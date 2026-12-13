@@ -43,16 +43,4 @@ public class ProductService
             .FirstOrDefaultAsync();
     }
         
-     
-
-    public async Task<List<ProductPrijzenViewModel>> GetPrijsByProductIdAsync()
-    {
-       return await _context.PrijsProducten.OrderBy(c => c.Prijs).Select(c => new ProductPrijzenViewModel
-       {
-           Id = c.Id,
-           datumVanaf = c.DatumVanaf ?? DateTime.MinValue,
-           prijs = (double)c.Prijs
-       }).ToListAsync();
-
-    }
 }
