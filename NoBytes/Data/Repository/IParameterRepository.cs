@@ -1,6 +1,6 @@
 ﻿namespace Restaurant.Data.Repository
 {
-    public class IParameterRepository
+    public interface IParameterRepository
     {
         Task<IEnumerable<Parameter>> GetAllAsync();
         Task<Parameter?> GetByIdAsync(int id);

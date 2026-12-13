@@ -15,7 +15,7 @@ namespace Restaurant.Data.UnitOfWork
         // Custom repositories
         ITafelRepository CustomTafelRepository { get; }
         IProductRepository ProductRepository { get; }
-        //IProductRepository CustomProductRepository { get; }
+        IParameterRepository ParameterRepository { get; }
 
         Task SaveChangesAsync();
         Task<IDbContextTransaction> BeginTransactionAsync();

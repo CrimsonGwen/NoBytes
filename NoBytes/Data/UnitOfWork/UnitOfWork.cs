@@ -14,6 +14,7 @@ namespace Restaurant.Data.UnitOfWork
         
         private ITafelRepository? customTafelRepository;
         private IProductRepository? productRepository;
+        private IParameterRepository? parameterRepository;
 
         public UnitOfWork(RestaurantContext context)
         {
@@ -100,6 +101,17 @@ namespace Restaurant.Data.UnitOfWork
                     productRepository = new ProductRepository(_context);
 
                 return productRepository;
+            }
+        }
+
+        public IParameterRepository ParameterRepository
+        {
+            get
+            {
+                if (parameterRepository == null)
+                    parameterRepository = new ParameterRepository(_context);
+
+                return parameterRepository;
             }
         }
 

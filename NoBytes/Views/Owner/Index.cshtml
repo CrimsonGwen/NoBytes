@@ -1,8 +1,4 @@
-﻿@*
-    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
-*@
-
-@model IEnumerable<Restaurant.Models.Reservatie>
+﻿@model IEnumerable<Restaurant.Models.Reservatie>
 @{
     ViewData["Title"] = "Owner Dashboard";
     var activeSection = ViewData["ActiveSection"] as string ?? "reservations";
@@ -11,6 +7,9 @@
     var reservaties = Model ?? Enumerable.Empty<Restaurant.Models.Reservatie>();
     var dashboardUsers = ViewBag.Users as IEnumerable<Restaurant.ViewModels.OwnerUserListItemViewModel>
                          ?? Enumerable.Empty<Restaurant.ViewModels.OwnerUserListItemViewModel>();
+    var parametersTab = ViewBag.ParametersTab as Restaurant.ViewModels.OwnerParameterTabViewModel
+                        ?? new Restaurant.ViewModels.OwnerParameterTabViewModel();
+    var openModalOnLoad = activeSection == "parameters" && (!ViewData.ModelState.IsValid || parametersTab.IsEditing);
 }
 
 <div class="dashboard-shell">
@@ -39,6 +38,13 @@
         </div>
     }
 
+    @if (TempData["ErrorMessage"] is string errorMsg)
+    {
+        <div class="dash-alert dash-alert--warning" role="alert">
+            @errorMsg
+        </div>
+    }
+
     <!-- Summary KPI Row -->
     <section class="kpi-grid" aria-label="Key metrics">
         <article class="kpi-card">
@@ -52,9 +58,9 @@
             <span class="kpi-meta">Currently present</span>
         </article>
         <article class="kpi-card">
-            <span class="kpi-label">Emails (Survey / News)</span>
-            <strong class="kpi-value">-</strong>
-            <span class="kpi-meta">Managed in Emails tab</span>
+            <span class="kpi-label">Parameters</span>
+            <strong class="kpi-value">@parametersTab.Parameters.Count()</strong>
+            <span class="kpi-meta">Active settings</span>
         </article>
     </section>
 
@@ -75,10 +81,14 @@
                 Create Overview
                 <small>3 Report Types · 3 Categories</small>
             </button>
+            <button type="button" class="dash-nav-item @(activeSection == "parameters" ? "is-active" : "")" data-target="panel-parameters">
+                System Parameters
+                <small>Settings &amp; Rules</small>
+            </button>
         </aside>
 
         <div class="dashboard-content">
-            <section id="panel-reservations" class="dash-panel is-visible">
+            <section id="panel-reservations" class="dash-panel @(activeSection == "reservations" ? "is-visible" : "")">
                 <div class="panel-header">
                     <div>
                         <h2>Manage Reservations</h2>
@@ -167,7 +177,7 @@
                 </div>
             </section>
 
-            <section id="panel-users" class="dash-panel">
+            <section id="panel-users" class="dash-panel @(activeSection == "users" ? "is-visible" : "")">
                 <div class="panel-header">
                     <div>
                         <h2>Manage Users</h2>
@@ -226,7 +236,7 @@
                 </div>
             </section>
 
-            <section id="panel-emails" class="dash-panel">
+            <section id="panel-emails" class="dash-panel @(activeSection == "emails" ? "is-visible" : "")">
                 <div class="panel-header">
                     <div>
                         <h2>Manage Emails</h2>
@@ -245,7 +255,7 @@
                 </div>
             </section>
 
-            <section id="panel-reports" class="dash-panel">
+            <section id="panel-reports" class="dash-panel @(activeSection == "reports" ? "is-visible" : "")">
                 <div class="panel-header">
                     <div>
                         <h2>Create Overview</h2>
@@ -263,7 +273,150 @@
                     </div>
                 </div>
             </section>
+
+            <section id="panel-parameters" class="dash-panel @(activeSection == "parameters" ? "is-visible" : "")">
+                <div class="panel-header">
+                    <div>
+                        <h2>System Parameters</h2>
+                        <p class="panel-subtitle">View, add, edit, or remove system configuration parameters.</p>
+                    </div>
+                    <div class="dashboard-actions">
+                        <button type="button" id="btn-open-create-parameter" class="luxury-btn luxury-btn--sm">
+                            + New Parameter
+                        </button>
+                    </div>
+                </div>
+
+                @if (!ViewData.ModelState.IsValid && activeSection == "parameters")
+                {
+                    <div asp-validation-summary="All" class="dash-alert dash-alert--warning" role="alert"></div>
+                }
+
+                <div class="table-responsive">
+                    <table class="dash-table">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Current Value</th>
+                                <th>Description</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (parametersTab.Parameters.Any())
+                            {
+                                foreach (var p in parametersTab.Parameters)
+                                {
+                                    <tr>
+                                        <td><strong>@p.Naam</strong></td>
+                                        <td><code>@p.Waarde</code></td>
+                                        <td>
+                                            @p.Beschrijving<br />
+                                            <span class="text-muted-soft">@p.VerwachtFormaat</span>
+                                        </td>
+                                        <td class="text-end">
+                                            <button type="button"
+                                                    class="dash-action-btn dash-action-btn--ghost js-edit-parameter"
+                                                    data-id="@p.Id"
+                                                    data-naam="@p.Naam"
+                                                    data-waarde="@p.Waarde"
+                                                    data-beschrijving="@p.Beschrijving"
+                                                    data-formaat="@p.VerwachtFormaat"
+                                                    data-is-kern="@(p.IsKernParameter ? "true" : "false")">
+                                                Edit
+                                            </button>
+
+                                            @if (!p.IsKernParameter)
+                                            {
+                                                <form asp-action="DeleteParameter" asp-route-id="@p.Id" method="post" class="d-inline"
+                                                      onsubmit="return confirm('Parameter \'@p.Naam\' verwijderen?');">
+                                                    @Html.AntiForgeryToken()
+                                                    <button type="submit" class="dash-action-btn dash-action-btn--ghost">Delete</button>
+                                                </form>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="4" class="text-center panel-placeholder">No parameters configured.</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
         </div>
+    </div>
+</div>
+
+<!-- Create / Edit Parameter Modal -->
+<div id="parameter-modal"
+     class="param-modal-backdrop @(openModalOnLoad ? "is-open" : "")"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="param-modal-title"
+     aria-hidden="@(openModalOnLoad ? "false" : "true")">
+    <div class="param-modal-dialog">
+        <div class="param-modal-header">
+            <h3 id="param-modal-title">
+                @(parametersTab.IsEditing ? $"Edit Parameter: {parametersTab.Form.Naam}" : "Add New Parameter")
+            </h3>
+            <button type="button" class="param-modal-close" data-close-modal aria-label="Close modal">&times;</button>
+        </div>
+
+        <p class="panel-subtitle">
+            <strong>Description:</strong> <span id="param-modal-description">@parametersTab.Form.Beschrijving</span><br />
+            <strong>Format:</strong> <span id="param-modal-format">@parametersTab.Form.VerwachtFormaat</span>
+        </p>
+
+        <form asp-action="SaveParameter" method="post">
+            @Html.AntiForgeryToken()
+            <input id="param-form-id" name="Form.Id" type="hidden" value="@(parametersTab.Form.Id?.ToString() ?? "")" />
+
+            <div class="param-field">
+                <label for="param-form-naam">Naam</label>
+                <input id="param-form-naam"
+                       name="Form.Naam"
+                       type="text"
+                       class="dash-input"
+                       value="@parametersTab.Form.Naam"
+                @(parametersTab.IsEditing && parametersTab.Form.IsKernParameter ? "readonly" : "") />
+                <span asp-validation-for="@parametersTab.Form.Naam" class="text-danger"></span>
+            </div>
+
+            <div class="param-field">
+                <label for="param-form-waarde">Waarde</label>
+                <input id="param-form-waarde"
+                       name="Form.Waarde"
+                       type="text"
+                       class="dash-input"
+                       value="@parametersTab.Form.Waarde" />
+                <span asp-validation-for="@parametersTab.Form.Waarde" class="text-danger"></span>
+            </div>
+
+            <div class="param-field">
+                <label>
+                    <input id="param-form-bevestigd"
+                           name="Form.Bevestigd"
+                           type="checkbox"
+                           value="true"
+                    @(parametersTab.Form.Bevestigd ? "checked" : "") />
+                    <input name="Form.Bevestigd" type="hidden" value="false" />
+                    Ik bevestig deze parameterwijziging.
+                </label>
+                <span asp-validation-for="@parametersTab.Form.Bevestigd" class="text-danger"></span>
+            </div>
+
+            <div class="param-modal-footer">
+                <button type="button" class="dash-action-btn dash-action-btn--ghost" data-close-modal>Cancel</button>
+                <button type="submit" id="param-modal-submit" class="luxury-btn luxury-btn--sm">
+                    @(parametersTab.IsEditing ? "Save Parameter" : "Create Parameter")
+                </button>
+            </div>
+        </form>
     </div>
 </div>
 

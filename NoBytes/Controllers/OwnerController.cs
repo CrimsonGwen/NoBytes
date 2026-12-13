@@ -45,6 +45,7 @@ namespace Restaurant.Controllers
         public async Task<IActionResult> Index(DateTime? datumFilter = null, string? statusFilter = null)
         {
             ViewData["ActiveSection"] = "reservations";
+            await PopulateIndexViewBagAsync(datumFilter, statusFilter);
 
             var allReservations = await _context.ReservatieRepository.Find(
                 null,
@@ -737,6 +738,273 @@ namespace Restaurant.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        private async Task PopulateIndexViewBagAsync(DateTime? datumFilter, string? statusFilter, OwnerParameterTabViewModel? parametersTab = null)
+        {
+            var allReservations = await _context.ReservatieRepository.Find(
+                null,
+                r => r.CustomUser,
+                r => r.Tijdslot,
+                r => r.Tafellijsten
+            );
+
+            IEnumerable<Reservatie> filteredReservations = allReservations;
+
+            if (datumFilter.HasValue)
+            {
+                filteredReservations = filteredReservations.Where(r => r.Datum.HasValue && r.Datum.Value.Date == datumFilter.Value.Date);
+            }
+
+            if (!string.IsNullOrWhiteSpace(statusFilter))
+            {
+                filteredReservations = statusFilter switch
+                {
+                    "Aanwezig" => filteredReservations.Where(r => r.IsAanwezig),
+                    "Betaald" => filteredReservations.Where(r => r.Betaald),
+                    "Openstaand" => filteredReservations.Where(r => !r.IsAanwezig),
+                    _ => filteredReservations
+                };
+            }
+
+            var reservaties = filteredReservations
+                .OrderBy(r => r.Datum)
+                .ThenBy(r => r.TijdSlotId)
+                .ToList();
+
+            var allUsers = await _userManager.Users
+                .Where(u => u.Voornaam != "<>"
+                            && u.Achternaam != "<>"
+                            && (u.Email == null || !u.Email.StartsWith("deleted_")))
+                .OrderBy(u => u.Achternaam)
+                .ThenBy(u => u.Voornaam)
+                .ToListAsync();
+
+            var dashboardUsers = new List<OwnerUserListItemViewModel>();
+            foreach (var u in allUsers)
+            {
+                var roles = await _userManager.GetRolesAsync(u);
+                dashboardUsers.Add(new OwnerUserListItemViewModel
+                {
+                    Id = u.Id,
+                    Voornaam = u.Voornaam ?? string.Empty,
+                    Achternaam = u.Achternaam ?? string.Empty,
+                    Email = u.Email ?? string.Empty,
+                    UserName = u.UserName ?? string.Empty,
+                    Actief = u.Actief,
+                    Roles = roles.ToList()
+                });
+            }
+
+            parametersTab ??= await BuildParametersTabViewModelAsync();
+
+            ViewBag.DatumFilter = datumFilter?.ToString("yyyy-MM-dd");
+            ViewBag.StatusFilter = statusFilter;
+            ViewBag.Users = dashboardUsers;
+            ViewBag.ParametersTab = parametersTab;
+        }
+
+        private async Task<OwnerParameterTabViewModel> BuildParametersTabViewModelAsync(
+            OwnerParameterFormViewModel? existingForm = null,
+            bool isEditing = false)
+        {
+            var entities = await _context.ParameterRepository.GetAllAsync();
+
+            var items = entities.Select(p =>
+            {
+                var meta = ParameterMetadataHelper.GetMetadata(p.Naam);
+                return new OwnerParameterItemViewModel
+                {
+                    Id = p.Id,
+                    Naam = p.Naam ?? string.Empty,
+                    Waarde = p.Waarde ?? string.Empty,
+                    Beschrijving = meta.Beschrijving,
+                    VerwachtFormaat = meta.Formaat,
+                    IsKernParameter = meta.IsKern
+                };
+            }).ToList();
+
+            var form = existingForm ?? new OwnerParameterFormViewModel();
+            var formMeta = ParameterMetadataHelper.GetMetadata(form.Naam);
+            form.Beschrijving = formMeta.Beschrijving;
+            form.VerwachtFormaat = formMeta.Formaat;
+            form.IsKernParameter = formMeta.IsKern;
+
+            return new OwnerParameterTabViewModel
+            {
+                Parameters = items,
+                Form = form,
+                IsEditing = isEditing
+            };
+        }
+
+        private void ReloadSystemConfiguration()
+        {
+            _logger.LogInformation("Systeemparameters opgeslagen en configuratie herladen.");
+        }
+
+        // GET: /Owner/SelectParameter/5 -> opent Index op het parameters-tabblad met geselecteerde parameter
+        [HttpGet]
+        public async Task<IActionResult> SelectParameter(int id)
+        {
+            ViewData["ActiveSection"] = "parameters";
+
+            var param = await _context.ParameterRepository.GetByIdAsync(id);
+            if (param == null)
+            {
+                TempData["ErrorMessage"] = "Geselecteerde parameter is niet gevonden.";
+                return RedirectToAction(nameof(Index), new { section = "parameters" });
+            }
+
+            var meta = ParameterMetadataHelper.GetMetadata(param.Naam);
+            var formVm = new OwnerParameterFormViewModel
+            {
+                Id = param.Id,
+                Naam = param.Naam ?? string.Empty,
+                Waarde = param.Waarde ?? string.Empty,
+                Beschrijving = meta.Beschrijving,
+                VerwachtFormaat = meta.Formaat,
+                IsKernParameter = meta.IsKern
+            };
+
+            var allReservations = await _context.ReservatieRepository.Find(
+                null, r => r.CustomUser, r => r.Tijdslot, r => r.Tafellijsten);
+
+            await PopulateIndexViewBagAsync(null, null, await BuildParametersTabViewModelAsync(formVm, isEditing: true));
+            return View("Index", allReservations.OrderBy(r => r.Datum).ThenBy(r => r.TijdSlotId).ToList());
+        }
+
+        // POST: /Owner/SaveParameter -> maakt nieuwe parameter aan of wijzigt bestaande
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SaveParameter([Bind(Prefix = "Form")] OwnerParameterFormViewModel form)
+        {
+            ViewData["ActiveSection"] = "parameters";
+            bool isEditing = form.Id.HasValue && form.Id.Value > 0;
+
+            form.Naam = form.Naam?.Trim() ?? string.Empty;
+            form.Waarde = form.Waarde?.Trim() ?? string.Empty;
+
+            var meta = ParameterMetadataHelper.GetMetadata(form.Naam);
+            form.Beschrijving = meta.Beschrijving;
+            form.VerwachtFormaat = meta.Formaat;
+            form.IsKernParameter = meta.IsKern;
+
+            if (!form.Bevestigd)
+            {
+                ModelState.AddModelError("Form.Bevestigd", "Bevestig de wijziging voordat u opslaat.");
+            }
+
+            if (ModelState.IsValid)
+            {
+                var ruleError = ParameterMetadataHelper.ValidateValue(form.Naam, form.Waarde);
+                if (!string.IsNullOrWhiteSpace(ruleError))
+                {
+                    ModelState.AddModelError("Form.Waarde", ruleError);
+                }
+            }
+
+            Parameter? existingByName = null;
+            if (!string.IsNullOrWhiteSpace(form.Naam))
+            {
+                existingByName = await _context.ParameterRepository.GetByNameAsync(form.Naam);
+                if (!isEditing && existingByName != null)
+                {
+                    ModelState.AddModelError("Form.Naam", $"Parameter '{form.Naam}' bestaat al.");
+                }
+                else if (isEditing && existingByName != null && existingByName.Id != form.Id)
+                {
+                    ModelState.AddModelError("Form.Naam", $"Een andere parameter gebruikt de naam '{form.Naam}' al.");
+                }
+            }
+
+            if (!ModelState.IsValid)
+            {
+                var reservations = await _context.ReservatieRepository.Find(
+                    null, r => r.CustomUser, r => r.Tijdslot, r => r.Tafellijsten);
+
+                await PopulateIndexViewBagAsync(null, null, await BuildParametersTabViewModelAsync(form, isEditing));
+                return View("Index", reservations.OrderBy(r => r.Datum).ThenBy(r => r.TijdSlotId).ToList());
+            }
+
+            try
+            {
+                if (isEditing)
+                {
+                    var entity = await _context.ParameterRepository.GetByIdAsync(form.Id!.Value);
+                    if (entity == null)
+                    {
+                        TempData["ErrorMessage"] = "Parameter niet gevonden; oude waarden blijven behouden.";
+                        return RedirectToAction(nameof(Index), new { section = "parameters" });
+                    }
+
+                    entity.Naam = form.Naam;
+                    entity.Waarde = form.Waarde;
+                    _context.ParameterRepository.Update(entity);
+                }
+                else
+                {
+                    var newEntity = new Parameter
+                    {
+                        Naam = form.Naam,
+                        Waarde = form.Waarde
+                    };
+                    await _context.ParameterRepository.AddAsync(newEntity);
+                }
+
+                await _context.SaveChangesAsync();
+                ReloadSystemConfiguration();
+
+                TempData["SuccessMessage"] = isEditing
+                    ? $"Parameter '{form.Naam}' is bijgewerkt en actief."
+                    : $"Parameter '{form.Naam}' is toegevoegd en actief.";
+
+                return RedirectToAction(nameof(Index), new { section = "parameters" });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Fout bij opslaan van parameter '{ParameterNaam}'.", form.Naam);
+                TempData["ErrorMessage"] = "Systeemfout bij het opslaan van de parameter. De vorige waarde is behouden.";
+                return RedirectToAction(nameof(Index), new { section = "parameters" });
+            }
+        }
+
+        // POST: /Owner/DeleteParameter/5
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteParameter(int id)
+        {
+            ViewData["ActiveSection"] = "parameters";
+
+            try
+            {
+                var entity = await _context.ParameterRepository.GetByIdAsync(id);
+                if (entity == null)
+                {
+                    TempData["ErrorMessage"] = "Parameter niet gevonden.";
+                    return RedirectToAction(nameof(Index), new { section = "parameters" });
+                }
+
+                var meta = ParameterMetadataHelper.GetMetadata(entity.Naam);
+                if (meta.IsKern)
+                {
+                    TempData["ErrorMessage"] = $"Kernparameter '{entity.Naam}' kan niet worden verwijderd.";
+                    return RedirectToAction(nameof(Index), new { section = "parameters" });
+                }
+
+                _context.ParameterRepository.Delete(entity);
+                await _context.SaveChangesAsync();
+                ReloadSystemConfiguration();
+
+                TempData["SuccessMessage"] = $"Parameter '{entity.Naam}' is verwijderd.";
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Fout bij verwijderen van parameter ID {ParameterId}.", id);
+                TempData["ErrorMessage"] = "Systeemfout bij het verwijderen van de parameter.";
+            }
+
+            return RedirectToAction(nameof(Index), new { section = "parameters" });
+
+        }
     }
 }
 
