@@ -11,6 +11,7 @@ namespace Restaurant.Data.UnitOfWork
         private IGenericRepository<Reservatie>? reservatieRepository;
         private IGenericRepository<Tafel>? tafelRepository;
         private IGenericRepository<Mail>? mailRepository;
+        private IGenericRepository<EmailCampaign>? emailCampaignRepository;
         private ITafelRepository? customTafelRepository;
 
         public UnitOfWork(RestaurantContext context)
@@ -77,6 +78,9 @@ namespace Restaurant.Data.UnitOfWork
                 return mailRepository;
             }
         }
+
+        public IGenericRepository<EmailCampaign> EmailCampaignRepository =>
+            emailCampaignRepository ??= new GenericRepository<EmailCampaign>(_context);
 
         public ITafelRepository CustomTafelRepository
         {

@@ -10,6 +10,7 @@ namespace Restaurant.Data.UnitOfWork
         IGenericRepository<Reservatie> ReservatieRepository { get; }
         IGenericRepository<Tafel> TafelRepository { get; }
         IGenericRepository<Mail> MailRepository { get; }
+        IGenericRepository<EmailCampaign> EmailCampaignRepository { get; }
 
         // Custom repositories
         ITafelRepository CustomTafelRepository { get; }

@@ -7,6 +7,13 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Restaurant.Services
 {
+    // A connection or authentication failure happens before the message is handed off.
+    public class EmailServiceUnavailableException : Exception
+    {
+        public EmailServiceUnavailableException(Exception inner)
+            : base("De e-mailservice is niet beschikbaar.", inner) { }
+    }
+
     public class EmailService
     {
         private readonly EmailSettings _emailSettings;
@@ -69,6 +76,7 @@ namespace Restaurant.Services
 
             smtp.Timeout = 15000;
 
+            bool sendStarted = false;
             try
             {
                 await smtp.ConnectAsync(
@@ -80,6 +88,7 @@ namespace Restaurant.Services
                     _emailSettings.Username,
                     _emailSettings.Password);
 
+                sendStarted = true;
                 await smtp.SendAsync(email);
 
                 _logger.LogInformation(
@@ -91,6 +100,8 @@ namespace Restaurant.Services
                     ex,
                     "Het versturen van de e-mail is mislukt.");
 
+                if (!sendStarted)
+                    throw new EmailServiceUnavailableException(ex);
                 throw;
             }
             finally
