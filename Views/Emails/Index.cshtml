@@ -1,0 +1,71 @@
+@model Restaurant.ViewModels.EmailOverviewViewModel
+@{
+    ViewData["Title"] = "Manage Emails";
+}
+<div class="dashboard-shell">
+    <div class="dashboard-topbar">
+        <div>
+            <p class="dashboard-eyebrow">Management Suite · Emails</p>
+            <h1 class="dashboard-title">Manage Emails</h1>
+        </div>
+        <div class="dashboard-actions">
+            <a asp-action="Edit" class="luxury-btn luxury-btn--sm">+ Nieuwe nieuwsbrief</a>
+            <a asp-controller="Owner" asp-action="Index" class="dash-action-btn dash-action-btn--ghost">Dashboard</a>
+        </div>
+    </div>
+    <partial name="_Messages" />
+    <section class="dash-panel is-visible mb-4">
+        <div class="panel-header"><div><h2>E-mailtemplates</h2><p class="panel-subtitle">Wijzig een bestaande template of maak een nieuwe nieuwsbrief.</p></div></div>
+        <div class="table-responsive">
+            <table class="dash-table">
+                <thead><tr><th>Naam</th><th>Onderwerp</th><th>Actie</th></tr></thead>
+                <tbody>
+                @foreach (var template in Model.Templates)
+                {
+                    <tr><td>@template.Naam</td><td>@template.Onderwerp</td><td><a asp-action="Edit" asp-route-templateId="@template.Id" class="dash-action-btn">Wijzigen</a></td></tr>
+                }
+                @if (Model.Templates.Count == 0)
+                {
+                    <tr><td colspan="3">Er zijn nog geen templates.</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <section class="dash-panel is-visible mb-4">
+        <div class="panel-header"><div><h2>Concepten</h2><p class="panel-subtitle">Ga verder met een opgeslagen concept.</p></div></div>
+        <div class="table-responsive">
+            <table class="dash-table">
+                <thead><tr><th>Naam</th><th>Onderwerp</th><th>Laatst gewijzigd (UTC)</th><th>Actie</th></tr></thead>
+                <tbody>
+                @foreach (var c in Model.Campagnes.Where(c => c.Status == "Concept" || c.Status == "Preview"))
+                {
+                    <tr><td>@(string.IsNullOrWhiteSpace(c.Naam) ? "Naamloos concept" : c.Naam)</td><td>@c.Onderwerp</td><td>@c.GewijzigdOp.ToString("dd/MM/yyyy HH:mm")</td><td><a asp-action="Edit" asp-route-id="@c.Id" class="dash-action-btn">Openen</a></td></tr>
+                }
+                @if (!Model.Campagnes.Any(c => c.Status == "Concept" || c.Status == "Preview"))
+                {
+                    <tr><td colspan="4">Geen opgeslagen concepten.</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <section class="dash-panel is-visible">
+        <div class="panel-header"><div><h2>Verzendrapporten</h2><p class="panel-subtitle">Bekijk de status en resultaten van eerdere verzendingen.</p></div></div>
+        <div class="table-responsive">
+            <table class="dash-table">
+                <thead><tr><th>Naam</th><th>Status</th><th>Gewijzigd (UTC)</th><th>Actie</th></tr></thead>
+                <tbody>
+                @foreach (var c in Model.Campagnes.Where(c => c.Status != "Concept" && c.Status != "Preview"))
+                {
+                    <tr><td>@c.Naam</td><td>@c.Status</td><td>@c.GewijzigdOp.ToString("dd/MM/yyyy HH:mm")</td><td><a asp-action="Report" asp-route-id="@c.Id" class="dash-action-btn">Rapport</a></td></tr>
+                }
+                @if (!Model.Campagnes.Any(c => c.Status != "Concept" && c.Status != "Preview"))
+                {
+                    <tr><td colspan="4">Nog geen verzendingen.</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>

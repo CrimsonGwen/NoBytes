@@ -1,0 +1,58 @@
+@model Restaurant.ViewModels.EmailPreviewViewModel
+@{
+    ViewData["Title"] = "E-mailpreview";
+    var previewDocument = "<!doctype html><html><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'\"></head><body style=\"font-family:Arial,sans-serif;padding:16px;overflow-wrap:anywhere;\">" + Model.PreviewHtml + "</body></html>";
+}
+<div class="dashboard-shell">
+    <div class="dashboard-topbar">
+        <div><p class="dashboard-eyebrow">Management Suite · Emails</p><h1 class="dashboard-title">E-mailpreview</h1></div>
+        <a asp-action="Edit" asp-route-id="@Model.Campagne.Id" class="dash-action-btn dash-action-btn--ghost">Verder wijzigen</a>
+    </div>
+    <partial name="_Messages" />
+    <section class="dash-panel is-visible mb-4">
+        <div class="panel-header"><div><h2>@Model.Campagne.Naam</h2><p class="panel-subtitle">Voorbeeld voor @Model.Ontvangers[0].Naam (@Model.Ontvangers[0].Email). Externe inhoud wordt in de preview geblokkeerd.</p></div></div>
+        <p><strong>Onderwerp:</strong> @Model.PreviewOnderwerp</p>
+        <iframe title="Voorbeeld van de e-mail" sandbox="" srcdoc="@previewDocument" style="width:100%; min-height:340px; border:1px solid #ccc; background:white; border-radius:8px;"></iframe>
+    </section>
+    <section class="dash-panel is-visible mb-4">
+        <div class="panel-header"><div><h2>Ontvangers (@Model.Ontvangers.Count)</h2><p class="panel-subtitle">Iedere klant ontvangt een afzonderlijke e-mail.</p></div></div>
+        <div class="table-responsive" style="max-height:260px; overflow:auto;">
+            <table class="dash-table"><thead><tr><th>Naam</th><th>E-mail</th></tr></thead><tbody>
+            @foreach (var recipient in Model.Ontvangers)
+            {
+                <tr><td>@recipient.Naam</td><td>@recipient.Email</td></tr>
+            }
+            </tbody></table>
+        </div>
+    </section>
+    <section class="dash-panel is-visible mb-4">
+        <div class="panel-header"><div><h2>Testmail (optioneel)</h2><p class="panel-subtitle">Verstuur alleen naar het opgegeven testadres. De personalisatie is gelijk aan het voorbeeld.</p></div></div>
+        <form asp-action="Test" method="post" class="d-flex flex-wrap gap-2 align-items-end">
+            <input type="hidden" name="id" value="@Model.Campagne.Id" />
+            <input type="hidden" name="version" value="@Model.Campagne.Version" />
+            <div class="flex-grow-1"><label for="testEmail" class="form-label">Testadres</label><input id="testEmail" name="testEmail" type="email" class="form-control" required /></div>
+            <button type="submit" class="dash-action-btn">Testmail versturen</button>
+        </form>
+    </section>
+    <section class="dash-panel is-visible">
+        <div class="panel-header"><div><h2>Verzending bevestigen</h2><p class="panel-subtitle">De inhoud wordt ook opgeslagen als herbruikbare template. Een bestaande template wordt bijgewerkt; dit kan ook automatische mails beïnvloeden. Gebruik een nieuwe nieuwsbrief als je de bestaande template niet wilt aanpassen.</p></div></div>
+        <form asp-action="Send" method="post" id="send-form">
+            <input type="hidden" name="id" value="@Model.Campagne.Id" />
+            <input type="hidden" name="version" value="@Model.Campagne.Version" />
+            <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" id="confirmed" name="confirmed" value="true" required />
+                <label class="form-check-label" for="confirmed">Ik bevestig dat de inhoud correct is, dat ik deze ontvangers mag mailen en dat ik de verzending wil starten.</label>
+            </div>
+            <button type="submit" id="send-button" class="luxury-btn luxury-btn--sm">Verstuur @Model.Ontvangers.Count e-mail(s)</button>
+        </form>
+    </section>
+</div>
+@section Scripts {
+    <script>
+        document.getElementById('send-form').addEventListener('submit', () => {
+            const button = document.getElementById('send-button');
+            button.disabled = true;
+            button.textContent = 'Bezig met verzenden...';
+        });
+    </script>
+}

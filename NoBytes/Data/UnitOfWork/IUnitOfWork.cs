@@ -11,6 +11,7 @@ namespace Restaurant.Data.UnitOfWork
         IGenericRepository<Tafel> TafelRepository { get; }
         //Custom repositories
         IGenericRepository<Mail> MailRepository { get; }
+        IGenericRepository<EmailCampaign> EmailCampaignRepository { get; }
 
         // Custom repositories
         ITafelRepository CustomTafelRepository { get; }

@@ -1,0 +1,8 @@
+@if (TempData["SuccessMessage"] is string success)
+{
+    <div class="dash-alert dash-alert--success" role="status">@success</div>
+}
+@if (TempData["ErrorMessage"] is string error)
+{
+    <div class="dash-alert dash-alert--error" role="alert">@error</div>
+}

@@ -19,6 +19,7 @@ namespace Restaurant.Data
         public DbSet<Tafel> Tafels { get; set; }
         public DbSet<Sluitingsdag> Sluitingsdagen { get; set; }
         public DbSet<Mail> Mails { get; set; }
+        public DbSet<EmailCampaign> EmailCampaigns { get; set; }
         public DbSet<CategorieType> Types { get; set; }
         public DbSet<Categorie> Categorien { get; set; }
         public DbSet<Product> Producten { get; set; }
@@ -98,6 +99,12 @@ namespace Restaurant.Data
             modelBuilder.Entity<Mail>(entity =>
             {
                 entity.ToTable("Mail");
+            });
+
+            modelBuilder.Entity<EmailCampaign>(entity =>
+            {
+                entity.ToTable("EmailCampaign");
+                entity.HasIndex(c => c.OwnerId);
             });
 
             // Type
