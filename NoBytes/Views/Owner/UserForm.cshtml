@@ -4,25 +4,25 @@
 
 @model Restaurant.ViewModels.OwnerUserFormViewModel
 @{
-    ViewData["Title"] = Model.IsEdit ? "Edit User" : "Add User";
+    ViewData["Title"] = Model.IsEdit ? "Aanpassen Gebruiker" : "Gebruiker Toevoegen";
 }
 
 <div class="dashboard-shell">
     <div class="dashboard-topbar">
         <div>
             <p class="dashboard-eyebrow">Management Suite · Users</p>
-            <h1 class="dashboard-title">@(Model.IsEdit ? "Edit User" : "Add New User")</h1>
+            <h1 class="dashboard-title">@(Model.IsEdit ? "Aanpassen Gebruiker" : "Nieuwe Gebruiker Toevoegen")</h1>
         </div>
         <div class="dashboard-actions">
-            <a asp-action="Users" class="luxury-btn luxury-btn--sm">Back to Users</a>
+            <a asp-action="Users" class="luxury-btn luxury-btn--sm">Terug naar Gebruikers</a>
         </div>
     </div>
 
     <section class="dash-panel is-visible">
         <div class="panel-header">
             <div>
-                <h2>@(Model.IsEdit ? $"Editing {Model.Email}" : "New User Details")</h2>
-                <p class="panel-subtitle">All user fields can be configured below.</p>
+                <h2>@(Model.IsEdit ? $"Aanpassen van {Model.Email}" : "Details Nieuwe Gebruiker")</h2>
+                <p class="panel-subtitle">Alle gebruikersvelden kunnen hieronder worden geconfigureerd.</p>
             </div>
         </div>
 
@@ -76,7 +76,7 @@
                 <div class="form-group">
                     <label asp-for="Rol" class="form-label">Rol</label>
                     <select asp-for="Rol" asp-items="Model.BeschikbareRollen" class="dash-input">
-                        <option value="">-- Select role --</option>
+                        <option value="">-- Selecteer rol --</option>
                     </select>
                     <span asp-validation-for="Rol" class="text-danger"></span>
                 </div>

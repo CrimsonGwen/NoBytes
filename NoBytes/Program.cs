@@ -71,6 +71,7 @@ builder.Services.AddSession(options =>
 });
 
 builder.Services.AddHttpContextAccessor(); // Voeg deze regel toe om IHttpContextAccessor te registreren
+builder.Services.AddScoped<IParameterService, ParameterService>();
 
 var app = builder.Build();
 

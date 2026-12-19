@@ -17,10 +17,7 @@
     <div class="dashboard-topbar">
         <div>
             <p class="dashboard-eyebrow">Management Suite</p>
-            <h1 class="dashboard-title">Owner Overview</h1>
-        </div>
-        <div class="dashboard-actions">
-            <a class="luxury-btn luxury-btn--sm" asp-controller="Reservation" asp-action="Index">+ New Reservation</a>
+            <h1 class="dashboard-title">Overview Eigenaar</h1>
         </div>
     </div>
 
@@ -48,19 +45,14 @@
     <!-- Summary KPI Row -->
     <section class="kpi-grid" aria-label="Key metrics">
         <article class="kpi-card">
-            <span class="kpi-label">Reservations Today</span>
+            <span class="kpi-label">Reservaties vandaag</span>
             <strong class="kpi-value">@reservaties.Count(r => r.Datum.HasValue && r.Datum.Value.Date == DateTime.Today)</strong>
-            <span class="kpi-meta">Today's bookings</span>
+            <span class="kpi-meta">reservaties vandaag</span>
         </article>
         <article class="kpi-card">
-            <span class="kpi-label">Checked In</span>
+            <span class="kpi-label">Ingecheckt</span>
             <strong class="kpi-value">@reservaties.Count(r => r.IsAanwezig)</strong>
-            <span class="kpi-meta">Currently present</span>
-        </article>
-        <article class="kpi-card">
-            <span class="kpi-label">Parameters</span>
-            <strong class="kpi-value">@parametersTab.Parameters.Count()</strong>
-            <span class="kpi-meta">Active settings</span>
+            <span class="kpi-meta">Momenteel aanwezig</span>
         </article>
     </section>
 
@@ -68,22 +60,22 @@
     <div class="dashboard-body">
         <aside class="dashboard-nav" aria-label="Management sections">
             <button type="button" class="dash-nav-item @(activeSection == "reservations" ? "is-active" : "")" data-target="panel-reservations">
-                Manage Reservations
+                Beheer reservaties
             </button>
             <button type="button" class="dash-nav-item @(activeSection == "users" ? "is-active" : "")" data-target="panel-users">
-                Manage Users
+                Beheer gebruikers
             </button>
             <button type="button" class="dash-nav-item @(activeSection == "emails" ? "is-active" : "")" data-target="panel-emails">
-                Manage Emails
-                <small>Questionnaire &amp; Newsletter</small>
+                Beheer Emails
+                <small>Vragenlijst &amp; Nieuwsletter</small>
             </button>
             <button type="button" class="dash-nav-item @(activeSection == "reports" ? "is-active" : "")" data-target="panel-reports">
-                Create Overview
-                <small>3 Report Types · 3 Categories</small>
+                Genereer overzicht
+                <small>3 Rapport Typen · 3 Categoriën</small>
             </button>
             <button type="button" class="dash-nav-item @(activeSection == "parameters" ? "is-active" : "")" data-target="panel-parameters">
-                System Parameters
-                <small>Settings &amp; Rules</small>
+                Systeem Parameters
+                <small>Settings &amp; Regels</small>
             </button>
         </aside>
 
@@ -91,16 +83,19 @@
             <section id="panel-reservations" class="dash-panel @(activeSection == "reservations" ? "is-visible" : "")">
                 <div class="panel-header">
                     <div>
-                        <h2>Manage Reservations</h2>
-                        <p class="panel-subtitle">Review incoming bookings, assign seating, and update guest statuses.</p>
+                        <h2>Beheer Reservaties</h2>
+                        <p class="panel-subtitle">Bekijk binnenkomende reserveringen, wijs zitplaatsen toe en werk de status van gasten bij.</p>
+                    </div>
+                    <div class="dashboard-actions">
+                        <a class="luxury-btn luxury-btn--sm" asp-controller="Reservation" asp-action="Index">+ Nieuwe Reservatie</a>
                     </div>
                     <form asp-action="Index" method="get" class="panel-filters">
                         <input type="date" name="datumFilter" value="@datumFilter" class="dash-input" aria-label="Filter by date" />
                         <select name="statusFilter" class="dash-input" aria-label="Filter by status">
-                            <option value="" selected="@(string.IsNullOrEmpty(statusFilter))">All Statuses</option>
-                            <option value="Aanwezig" selected="@(statusFilter == "Aanwezig")">Checked In (Aanwezig)</option>
-                            <option value="Openstaand" selected="@(statusFilter == "Openstaand")">Not Checked In</option>
-                            <option value="Betaald" selected="@(statusFilter == "Betaald")">Paid (Betaald)</option>
+                            <option value="" selected="@(string.IsNullOrEmpty(statusFilter))">Alle Statussen</option>
+                            <option value="Aanwezig" selected="@(statusFilter == "Aanwezig")">Ingecheckt</option>
+                            <option value="Openstaand" selected="@(statusFilter == "Openstaand")">Niet ingecheckt</option>
+                            <option value="Betaald" selected="@(statusFilter == "Betaald")">Betaald</option>
                         </select>
                         <button type="submit" class="dash-action-btn">Filter</button>
                         <a asp-action="Index" class="dash-action-btn dash-action-btn--ghost">Reset</a>
@@ -111,12 +106,12 @@
                     <table class="dash-table">
                         <thead>
                             <tr>
-                                <th>Date &amp; Time Slot</th>
-                                <th>Guest</th>
-                                <th>Guests</th>
+                                <th>Datum &amp; Tijd Slot</th>
+                                <th>Klant</th>
+                                <th>Aantal</th>
                                 <th>Status</th>
-                                <th>Notes</th>
-                                <th class="text-end">Actions</th>
+                                <th>Opmerkingen</th>
+                                <th class="text-end">Acties</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -146,15 +141,15 @@
                                         <td>
                                             @if (item.IsAanwezig)
                                             {
-                                                <span class="status-badge status-seated">Checked In</span>
+                                                <span class="status-badge status-seated">Ingecheckt</span>
                                             }
                                             else if (item.Betaald)
                                             {
-                                                <span class="status-badge status-confirmed">Paid</span>
+                                                <span class="status-badge status-confirmed">Betaald</span>
                                             }
                                             else
                                             {
-                                                <span class="status-badge status-pending">Pending</span>
+                                                <span class="status-badge status-pending">In behandeling</span>
                                             }
                                         </td>
                                         <td>@(string.IsNullOrWhiteSpace(item.Opmerking) ? "-" : item.Opmerking)</td>
@@ -169,7 +164,7 @@
                             else
                             {
                                 <tr>
-                                    <td colspan="6" class="text-center panel-placeholder">No reservations match the current filter.</td>
+                                    <td colspan="6" class="text-center panel-placeholder">Geen enkele reservering komt overeen met het huidige filter.</td>
                                 </tr>
                             }
                         </tbody>
@@ -180,12 +175,12 @@
             <section id="panel-users" class="dash-panel @(activeSection == "users" ? "is-visible" : "")">
                 <div class="panel-header">
                     <div>
-                        <h2>Manage Users</h2>
-                        <p class="panel-subtitle">Review registered accounts, assigned roles, and active status.</p>
+                        <h2>Beheer Gebruikers</h2>
+                        <p class="panel-subtitle">Controleer geregistreerde accounts, toegewezen rollen en de actieve status.</p>
                     </div>
                     <div class="dashboard-actions">
-                        <a asp-action="CreateUser" class="luxury-btn luxury-btn--sm">+ Add User</a>
-                        <a asp-action="Users" class="dash-action-btn dash-action-btn--ghost">Full User View</a>
+                        <a asp-action="CreateUser" class="luxury-btn luxury-btn--sm">+ Voeg gebruiker toe</a>
+                        <a asp-action="Users" class="dash-action-btn dash-action-btn--ghost">Bekijk alle informatie</a>
                     </div>
                 </div>
 
@@ -193,11 +188,11 @@
                     <table class="dash-table">
                         <thead>
                             <tr>
-                                <th>Name</th>
+                                <th>Naam</th>
                                 <th>Email</th>
-                                <th>Role(s)</th>
+                                <th>Rol(len)</th>
                                 <th>Status</th>
-                                <th class="text-end">Actions</th>
+                                <th class="text-end">Acties</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -212,11 +207,11 @@
                                         <td>
                                             @if (u.Actief)
                                             {
-                                                <span class="status-badge status-confirmed">Active</span>
+                                                <span class="status-badge status-confirmed">Actief</span>
                                             }
                                             else
                                             {
-                                                <span class="status-badge status-pending">Inactive</span>
+                                                <span class="status-badge status-pending">Inactief</span>
                                             }
                                         </td>
                                         <td class="text-end">
@@ -228,7 +223,7 @@
                             else
                             {
                                 <tr>
-                                    <td colspan="5" class="text-center panel-placeholder">No users found.</td>
+                                    <td colspan="5" class="text-center panel-placeholder">Geen gebruikers gevonden.</td>
                                 </tr>
                             }
                         </tbody>
@@ -239,19 +234,19 @@
             <section id="panel-emails" class="dash-panel @(activeSection == "emails" ? "is-visible" : "")">
                 <div class="panel-header">
                     <div>
-                        <h2>Manage Emails</h2>
-                        <p class="panel-subtitle">Configure post-visit questionnaires and send newsletters.</p>
+                        <h2>Beheer Emails</h2>
+                        <p class="panel-subtitle">Configureer vragenlijsten voor na het bezoek en verstuur nieuwsbrieven.</p>
                     </div>
                 </div>
                 <div class="subcard-grid">
                     <div class="subcard">
-                        <h3>Questionnaire Emails</h3>
-                        <p>Automated feedback requests and response overview.</p>
+                        <h3>Vragenlijst Emails</h3>
+                        <p>Geautomatiseerde verzoeken om feedback en overzicht van reacties.</p>
                     </div>
                     <div class="subcard">
-                        <h3>Newsletter</h3>
-                        <p>Seasonal announcements, menus, and subscriber lists.</p>
-                        <a asp-controller="Emails" asp-action="Index" class="dash-action-btn">Manage Emails</a>
+                        <h3>Nieuwsletter</h3>
+                        <p>Seizoensgebonden aankondigingen, menu's en abonneelijsten.</p>
+                        <a asp-controller="Emails" asp-action="Index" class="dash-action-btn">Beheer Emails</a>
                     </div>
                 </div>
             </section>
@@ -259,18 +254,18 @@
             <section id="panel-reports" class="dash-panel @(activeSection == "reports" ? "is-visible" : "")">
                 <div class="panel-header">
                     <div>
-                        <h2>Create Overview</h2>
-                        <p class="panel-subtitle">Generate overviews across 3 report types and 3 categories.</p>
+                        <h2>Genereer Overzicht</h2>
+                        <p class="panel-subtitle">Genereer overzichten voor 3 rapporttypen en 3 categorieën.</p>
                     </div>
                 </div>
                 <div class="subcard-grid">
                     <div class="subcard">
-                        <h3>Report Types (3)</h3>
-                        <p>Summary, Trend Comparison, and Detailed Breakdown.</p>
+                        <h3>Rapport Typen (3)</h3>
+                        <p>Samenvatting, trendvergelijking en gedetailleerde uitsplitsing.</p>
                     </div>
                     <div class="subcard">
-                        <h3>Categories (3)</h3>
-                        <p>Reservations, Users &amp; Roles, and Email Engagement.</p>
+                        <h3>Categoriën (3)</h3>
+                        <p>Reserveringen, gebruikers & rollen, en e-mailbetrokkenheid.</p>
                     </div>
                 </div>
             </section>
@@ -278,12 +273,12 @@
             <section id="panel-parameters" class="dash-panel @(activeSection == "parameters" ? "is-visible" : "")">
                 <div class="panel-header">
                     <div>
-                        <h2>System Parameters</h2>
-                        <p class="panel-subtitle">View, add, edit, or remove system configuration parameters.</p>
+                        <h2>Systeem Parameters</h2>
+                        <p class="panel-subtitle">Systeemconfiguratieparameters bekijken, toevoegen, bewerken of verwijderen.</p>
                     </div>
                     <div class="dashboard-actions">
                         <button type="button" id="btn-open-create-parameter" class="luxury-btn luxury-btn--sm">
-                            + New Parameter
+                            + Nieuwe Parameter
                         </button>
                     </div>
                 </div>
@@ -297,10 +292,10 @@
                     <table class="dash-table">
                         <thead>
                             <tr>
-                                <th>Name</th>
-                                <th>Current Value</th>
-                                <th>Description</th>
-                                <th class="text-end">Actions</th>
+                                <th>Naam</th>
+                                <th>Huidige waarde</th>
+                                <th>Beschrijving</th>
+                                <th class="text-end">Acties</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -342,7 +337,7 @@
                             else
                             {
                                 <tr>
-                                    <td colspan="4" class="text-center panel-placeholder">No parameters configured.</td>
+                                    <td colspan="4" class="text-center panel-placeholder">Geen parameters geconfigureerd</td>
                                 </tr>
                             }
                         </tbody>
@@ -363,14 +358,14 @@
     <div class="param-modal-dialog">
         <div class="param-modal-header">
             <h3 id="param-modal-title">
-                @(parametersTab.IsEditing ? $"Edit Parameter: {parametersTab.Form.Naam}" : "Add New Parameter")
+                @(parametersTab.IsEditing ? $"Edit Parameter: {parametersTab.Form.Naam}" : "Voeg nieuwe parameter toe")
             </h3>
             <button type="button" class="param-modal-close" data-close-modal aria-label="Close modal">&times;</button>
         </div>
 
         <p class="panel-subtitle">
-            <strong>Description:</strong> <span id="param-modal-description">@parametersTab.Form.Beschrijving</span><br />
-            <strong>Format:</strong> <span id="param-modal-format">@parametersTab.Form.VerwachtFormaat</span>
+            <strong>Beschrijving:</strong> <span id="param-modal-description">@parametersTab.Form.Beschrijving</span><br />
+            <strong>Formaat:</strong> <span id="param-modal-format">@parametersTab.Form.VerwachtFormaat</span>
         </p>
 
         <form asp-action="SaveParameter" method="post">
@@ -414,7 +409,7 @@
             <div class="param-modal-footer">
                 <button type="button" class="dash-action-btn dash-action-btn--ghost" data-close-modal>Cancel</button>
                 <button type="submit" id="param-modal-submit" class="luxury-btn luxury-btn--sm">
-                    @(parametersTab.IsEditing ? "Save Parameter" : "Create Parameter")
+                    @(parametersTab.IsEditing ? "Parameter Opslaan" : "Maak Parameter")
                 </button>
             </div>
         </form>

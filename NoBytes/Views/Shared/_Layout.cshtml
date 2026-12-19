@@ -13,6 +13,8 @@
 </head>
 <body>
     @{
+        @inject Restaurant.Services.IParameterService ParameterService
+        
         var isHomescreen = ViewData["IsHomescreen"] as bool? ?? false;
         var isAuthenticated = User?.Identity?.IsAuthenticated ?? false;
 
@@ -25,6 +27,8 @@
         var isCook = isAuthenticated && User!.IsInRole("Kok");
         var isWaiter = isAuthenticated && User!.IsInRole("Ober");
         var isCustomer = isAuthenticated && User!.IsInRole("Klant");
+
+        var restaurantNaam = await ParameterService.GetValueAsync("RestaurantNaam", "Chez Antoine");
     }
 
 @if (isHomescreen)
@@ -32,7 +36,7 @@
         <header class="home-minimal-header">
             <a class="brand-pill brand-pill--home" asp-area="" asp-controller="@homeController" asp-action="@homeAction">
                 <img src="/Pixelkok met dampende pizza.png" class="nobytes-logo" alt="NoBytes Logo" />
-                <span class="brand-pill-title">NoBytes</span>
+                <span class="brand-pill-title">@restaurantNaam</span>
             </a>
         </header>
     }
@@ -50,7 +54,7 @@
                         <a class="nav-link-pill" asp-area="" asp-controller="@homeController" asp-action="@homeAction">Home</a>
                     }
 
-                    <a class="nav-link-pill" asp-area="" asp-controller="Account" asp-action="ManageAccount">My account</a>
+                    <a class="nav-link-pill" asp-area="" asp-controller="Account" asp-action="ManageAccount">Mijn account</a>
                 </div>
 
                 <a class="nav-center-brand" asp-area="" asp-controller="@homeController" asp-action="@homeAction" aria-label="NoBytes Home">
@@ -64,7 +68,7 @@
                         {
                             <a class="nav-link-pill" asp-controller="Owner" asp-action="Index">Dashboard</a>
                             @* <a class="nav-link-pill" asp-controller="Reservation" asp-action="Index">Reservations</a> *@
-                            <a class="nav-link-pill" asp-controller="Owner" asp-action="Users">Users</a>
+                            <a class="nav-link-pill" asp-controller="Owner" asp-action="Users">Gebruikers</a>
                             @* <a class="nav-link-pill" asp-controller="Emails" asp-action="Index">Emails</a>
                             <a class="nav-link-pill" asp-controller="Reports" asp-action="Index">Reports</a> *@
                         }
@@ -85,13 +89,13 @@
                         else if (isCustomer)
                         {
                             @* <a class="nav-link-pill" asp-controller="Reservation" asp-action="MyReservations">My Reservations</a> *@
-                            <a class="nav-link-pill" asp-controller="Klant" asp-action="Index">My orders</a>
-                            <a class="nav-link-pill" asp-controller="Reservation" asp-action="Index">Book Table</a>
+                            <a class="nav-link-pill" asp-controller="Klant" asp-action="Index">Mijn bestelling</a>
+                            <a class="nav-link-pill" asp-controller="Reservation" asp-action="Index">Reserveer tafel</a>
                         }
 
                         <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline m-0">
                             @Html.AntiForgeryToken()
-                            <button type="submit" class="nav-link-pill nav-btn-reset">Logout</button>
+                            <button type="submit" class="nav-link-pill nav-btn-reset" style="background-color: var(--color-burgundy)">Logout</button>
                         </form>
                     }
                 </div>

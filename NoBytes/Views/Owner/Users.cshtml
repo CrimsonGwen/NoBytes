@@ -12,12 +12,12 @@
 <div class="dashboard-shell">
     <div class="dashboard-topbar">
         <div>
-            <p class="dashboard-eyebrow">Management Suite · Users</p>
-            <h1 class="dashboard-title">Manage Users</h1>
+            <p class="dashboard-eyebrow">Management Suite · Gebruikers</p>
+            <h1 class="dashboard-title">Beheer Gebruikers</h1>
         </div>
         <div class="dashboard-actions">
-            <a asp-action="CreateUser" class="luxury-btn luxury-btn--sm">+ Add User</a>
-            <a asp-action="Index" class="dash-action-btn dash-action-btn--ghost">Back to Dashboard</a>
+            <a asp-action="CreateUser" class="luxury-btn luxury-btn--sm">+ Nieuwe Gebruiker Toevoegen</a>
+            <a asp-action="Index" class="dash-action-btn dash-action-btn--ghost">Terug naar Overzicht</a>
         </div>
     </div>
 
@@ -34,7 +34,7 @@
         <div class="panel-header">
             <div>
                 <h2>Users &amp; Roles</h2>
-                <p class="panel-subtitle">Add accounts, edit user details and roles, or deactivate/anonymize users.</p>
+                <p class="panel-subtitle">Accounts toevoegen, gebruikersgegevens en rollen bewerken, of gebruikers deactiveren/anonimiseren.</p>
             </div>
         </div>
 
@@ -42,11 +42,11 @@
             <table class="dash-table">
                 <thead>
                     <tr>
-                        <th>Name</th>
-                        <th>Email / Username</th>
-                        <th>Role(s)</th>
+                        <th>Naam</th>
+                        <th>Email / Gebruikersnaam</th>
+                        <th>Rol(len)</th>
                         <th>Status</th>
-                        <th class="text-end">Actions</th>
+                        <th class="text-end">Acties</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -62,15 +62,15 @@
                             <td>
                                 @if (u.Actief)
                                 {
-                                    <span class="status-badge status-confirmed">Active</span>
+                                    <span class="status-badge status-confirmed">Actief</span>
                                 }
                                 else
                                 {
-                                    <span class="status-badge status-pending">Inactive</span>
+                                    <span class="status-badge status-pending">Inactief</span>
                                 }
                             </td>
                             <td class="text-end">
-                                <a asp-action="EditUser" asp-route-id="@u.Id" class="dash-action-btn dash-action-btn--ghost">Edit</a>
+                                <a asp-action="EditUser" asp-route-id="@u.Id" class="dash-action-btn dash-action-btn--ghost">Aanpassen</a>
                                 @if (u.Actief)
                                 {
                                     <form asp-action="DeleteUser" asp-route-id="@u.Id" method="post" style="display:inline;"
