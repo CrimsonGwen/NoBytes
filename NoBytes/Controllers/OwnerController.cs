@@ -28,7 +28,6 @@ namespace Restaurant.Controllers
             _signInManager = signInManager;
             _context = context;
             _mapper = mapper;
-            _userManager = userManager;
             _keyNormalizer = keyNormalizer;
             _roleManager = roleManager;
         }
