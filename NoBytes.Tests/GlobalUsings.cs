@@ -1,0 +1,17 @@
+﻿global using System.Security.Claims;
+global using AutoMapper;
+global using Microsoft.AspNetCore.Http;
+global using Microsoft.AspNetCore.Identity;
+global using Microsoft.AspNetCore.Mvc;
+global using Microsoft.AspNetCore.Mvc.Routing;
+global using Microsoft.AspNetCore.Mvc.ViewFeatures;
+global using Microsoft.Extensions.Logging;
+global using Microsoft.Extensions.Logging.Abstractions;
+global using Microsoft.Extensions.Options;
+global using Restaurant.Configuration;
+global using NUnit.Framework;
+global using Restaurant.Controllers;
+global using Restaurant.Data.UnitOfWork;
+global using Restaurant.Models;
+global using Restaurant.Services;
+global using Moq;

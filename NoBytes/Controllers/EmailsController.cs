@@ -12,11 +12,11 @@ public class EmailsController : Controller
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly UserManager<CustomUser> _userManager;
-    private readonly EmailService _emailService;
+    private readonly IEmailService _emailService;
     private readonly ILogger<EmailsController> _logger;
 
     public EmailsController(IUnitOfWork unitOfWork, UserManager<CustomUser> userManager,
-        EmailService emailService, ILogger<EmailsController> logger)
+        IEmailService emailService, ILogger<EmailsController> logger)
     {
         _unitOfWork = unitOfWork;
         _userManager = userManager;

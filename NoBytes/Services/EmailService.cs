@@ -14,7 +14,7 @@ namespace Restaurant.Services
             : base("De e-mailservice is niet beschikbaar.", inner) { }
     }
 
-    public class EmailService
+    public class EmailService:IEmailService
     {
         private readonly EmailSettings _emailSettings;
         private readonly ILogger<EmailService> _logger;
