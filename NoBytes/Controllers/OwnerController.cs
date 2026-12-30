@@ -10,6 +10,7 @@ namespace Restaurant.Controllers
         private readonly UserManager<CustomUser> _userManager;
         private readonly RoleManager<IdentityRole> _roleManager;
         private readonly SignInManager<CustomUser> _signInManager;
+        private readonly IOwnerReportService _reportService;
         private readonly IUnitOfWork _context;
         private readonly IMapper _mapper;
         private readonly ILookupNormalizer _keyNormalizer;
@@ -21,7 +22,8 @@ namespace Restaurant.Controllers
             SignInManager<CustomUser> signInManager,
             IUnitOfWork context, IMapper mapper,
             ILookupNormalizer keyNormalizer,
-            RoleManager<IdentityRole> roleManager)
+            RoleManager<IdentityRole> roleManager,
+            IOwnerReportService reportService)
         {
             _logger = logger;
             _userManager = userManager;
@@ -30,6 +32,7 @@ namespace Restaurant.Controllers
             _mapper = mapper;
             _keyNormalizer = keyNormalizer;
             _roleManager = roleManager;
+            _reportService = reportService;
         }
 
         private static readonly List<string> BekendeRollen = new()
@@ -1003,6 +1006,71 @@ namespace Restaurant.Controllers
 
             return RedirectToAction(nameof(Index), new { section = "parameters" });
 
+        }
+        [HttpGet]
+        public async Task<IActionResult> ReportData(ReportType type, ReportPeriod period, DateTime? anchorDate, bool forceAsync = false)
+        {
+            var date = anchorDate ?? DateTime.Today;
+
+            if (forceAsync)
+            {
+                var jobId = _reportService.EnqueueLargeReportJob(type, period, date);
+                return Accepted(new { async = true, jobId });
+            }
+
+            var report = await _reportService.BuildReportAsync(type, period, date, ct: HttpContext.RequestAborted);
+
+            if (report.IsLargeDataset)
+            {
+                var jobId = _reportService.EnqueueLargeReportJob(type, period, date);
+                return Accepted(new { async = true, jobId, totalRecords = report.TotalRecords });
+            }
+
+            return Ok(new { async = false, report });
+        }
+
+        [HttpGet]
+        public IActionResult ReportJobStatus(string jobId)
+        {
+            var status = _reportService.GetJobStatus(jobId);
+            if (status == null) return NotFound();
+            return Ok(status);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> DownloadReportPdf(ReportType type, ReportPeriod period, DateTime? anchorDate)
+        {
+            var date = anchorDate ?? DateTime.Today;
+            var report = await _reportService.BuildReportAsync(type, period, date, ct: HttpContext.RequestAborted);
+
+            if (!report.HasData)
+            {
+                TempData["WarningMessage"] = report.EmptyMessage;
+                return RedirectToAction(nameof(Index), new { section = "reports" });
+            }
+
+            try
+            {
+                var pdfBytes = _reportService.BuildPdf(report);
+                var fileName = $"rapport-{type.ToString().ToLower()}-{date:yyyyMMdd}.pdf";
+                return File(pdfBytes, "application/pdf", fileName);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "PDF-generatie mislukt voor {ReportType} ({Period}).", type, period);
+                TempData["ErrorMessage"] = "PDF-generatie is mislukt. Gebruik CSV als alternatief exportformaat.";
+                return RedirectToAction(nameof(DownloadReportCsv), new { type, period, anchorDate = date });
+            }
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> DownloadReportCsv(ReportType type, ReportPeriod period, DateTime? anchorDate)
+        {
+            var date = anchorDate ?? DateTime.Today;
+            var report = await _reportService.BuildReportAsync(type, period, date, ct: HttpContext.RequestAborted);
+            var csvBytes = _reportService.BuildCsv(report);
+            var fileName = $"rapport-{type.ToString().ToLower()}-{date:yyyyMMdd}.csv";
+            return File(csvBytes, "text/csv; charset=utf-8", fileName);
         }
     }
 }

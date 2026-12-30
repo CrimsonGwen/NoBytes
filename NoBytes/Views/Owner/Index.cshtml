@@ -259,19 +259,60 @@
             <section id="panel-reports" class="dash-panel @(activeSection == "reports" ? "is-visible" : "")">
                 <div class="panel-header">
                     <div>
-                        <h2>Create Overview</h2>
-                        <p class="panel-subtitle">Generate overviews across 3 report types and 3 categories.</p>
+                        <h2>Rapportage Dashboard</h2>
+                        <p class="panel-subtitle">Selecteer rapporttype en periode, bekijk grafieken en tabellen en exporteer naar PDF.</p>
                     </div>
                 </div>
-                <div class="subcard-grid">
-                    <div class="subcard">
-                        <h3>Report Types (3)</h3>
-                        <p>Summary, Trend Comparison, and Detailed Breakdown.</p>
-                    </div>
-                    <div class="subcard">
-                        <h3>Categories (3)</h3>
-                        <p>Reservations, Users &amp; Roles, and Email Engagement.</p>
-                    </div>
+
+                <div class="panel-filters" id="report-controls">
+                    <select id="report-type" class="dash-input" aria-label="Rapporttype">
+                        <option value="Reservations">Reservaties</option>
+                        <option value="Revenue">Omzet</option>
+                        <option value="Feedback">Feedback</option>
+                    </select>
+
+                    <select id="report-period" class="dash-input" aria-label="Periode">
+                        <option value="Day">Dag</option>
+                        <option value="Week" selected>Week</option>
+                        <option value="Month">Maand</option>
+                    </select>
+
+                    <input type="date" id="report-anchor-date" class="dash-input" value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                    <button type="button" id="btn-generate-report" class="luxury-btn luxury-btn--sm">Genereer rapport</button>
+                    <a id="btn-download-pdf" class="dash-action-btn" href="#">Download PDF</a>
+                </div>
+
+                <div id="report-progress-wrap" class="dash-alert dash-alert--warning d-none" role="status">
+                    Grote dataset wordt verwerkt... <strong id="report-progress-text">0%</strong>
+                    <progress id="report-progress-bar" value="0" max="100" class="w-100 mt-1"></progress>
+                </div>
+
+                <div id="report-message" class="dash-alert dash-alert--warning d-none" role="alert"></div>
+
+                <div id="report-fallback-exports" class="d-none mb-3">
+                    <span>Alternatieve exportformaten:</span>
+                    <a id="btn-download-csv" class="dash-action-btn dash-action-btn--ghost" href="#">CSV downloaden</a>
+                </div>
+
+                <div id="report-kpis" class="kpi-grid mb-3"></div>
+
+                <div class="mb-3">
+                    <canvas id="report-chart" height="90"></canvas>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="dash-table" id="report-table">
+                        <thead>
+                            <tr>
+                                <th>Periode</th>
+                                <th>Categorie</th>
+                                <th>Aantal</th>
+                                <th>Waarde</th>
+                                <th>Opmerking</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
                 </div>
             </section>
 
@@ -423,4 +464,5 @@
 
 @section Scripts {
     <script src="~/js/dashboard.js" asp-append-version="true"></script>
+    <script src="~/js/dashboard-reports.js" asp-append-version="true"></script>
 }

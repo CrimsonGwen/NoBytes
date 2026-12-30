@@ -1,6 +1,7 @@
 using AutoMapper;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.Data.SqlClient;
+using QuestPDF.Infrastructure;
 using Restaurant.Configuration;
 using Restaurant.Services;
 
@@ -10,6 +11,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllersWithViews();
 
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+builder.Services.AddSingleton<IOwnerReportService, OwnerReportService>();
 
 builder.Services.Configure<EmailSettings>(
     builder.Configuration.GetSection("EmailSettings"));
@@ -90,6 +92,7 @@ app.UseSession(); // Voeg deze regel toe om sessies te gebruiken
 app.UseAuthentication();
 app.UseAuthorization();
 
+QuestPDF.Settings.License = LicenseType.Community;
 
 app.MapControllerRoute(
     name: "default",
